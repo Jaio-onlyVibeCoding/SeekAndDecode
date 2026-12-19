@@ -1,0 +1,63 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:SeekAndDecode.App.ViewModels"
+             xmlns:logs="using:SeekAndDecode.Core.Logs"
+             x:Class="SeekAndDecode.App.Views.LogPanelView"
+             x:DataType="vm:LogPanelViewModel">
+  <!-- Log panel (spec/70 "Log panel"): read-only, live; level and search filters; Detach/Attach. Closed with the Log button (or the window X) -->
+  <UserControl.Styles>
+    <Style Selector="ListBox#LogList ListBoxItem">
+      <Setter Property="Padding" Value="10,1" />
+      <Setter Property="MinHeight" Value="0" />
+    </Style>
+    <Style Selector="TextBlock.logText">
+      <Setter Property="FontFamily" Value="Cascadia Mono, Consolas, Courier New" />
+      <Setter Property="FontSize" Value="12" />
+    </Style>
+    <Style Selector="TextBlock.level.warn">
+      <Setter Property="Foreground" Value="{StaticResource SadWarningBrush}" />
+    </Style>
+    <Style Selector="TextBlock.level.error">
+      <Setter Property="Foreground" Value="{StaticResource SadErrorBrush}" />
+    </Style>
+    <Style Selector="TextBlock.message.error">
+      <Setter Property="Foreground" Value="{StaticResource SadErrorBrush}" />
+    </Style>
+  </UserControl.Styles>
+
+  <DockPanel Background="{StaticResource SadWindowBrush}">
+    <Border DockPanel.Dock="Top" Padding="12,6" Background="{StaticResource SadSidebarBrush}" BorderBrush="{StaticResource SadPanelBorderBrush}"
+            BorderThickness="0,0,0,1">
+      <DockPanel>
+        <Button x:Name="LogDetachButton" DockPanel.Dock="Right" Content="{Binding DetachButtonText}" Command="{Binding ToggleDetachCommand}"
+                ToolTip.Tip="{Binding DetachButtonTip}" Padding="10,3" />
+        <TextBlock x:Name="LogCountText" DockPanel.Dock="Right" Text="{Binding CountText}" Classes="muted" FontSize="12" VerticalAlignment="Center"
+                   Margin="12,0" />
+        <StackPanel Orientation="Horizontal" Spacing="10">
+          <TextBlock Text="Log" FontWeight="SemiBold" VerticalAlignment="Center" />
+          <ComboBox x:Name="LogLevelBox" ItemsSource="{x:Static vm:LogPanelViewModel.LevelChoices}" SelectedIndex="{Binding LevelIndex}"
+                    MinWidth="170" ToolTip.Tip="Which entries to show" AutomationProperties.Name="Log level" />
+          <TextBox x:Name="LogSearchBox" Text="{Binding SearchText}" PlaceholderText="Search the log" Width="260"
+                   ToolTip.Tip="Shows only the entries that contain every word" AutomationProperties.Name="Search the log" />
+        </StackPanel>
+      </DockPanel>
+    </Border>
+    <Panel>
+      <ListBox x:Name="LogList" ItemsSource="{Binding Shown}" Background="Transparent" AutomationProperties.Name="Log entries"
+               ScrollViewer.HorizontalScrollBarVisibility="Disabled">
+        <ListBox.ItemTemplate>
+          <DataTemplate DataType="logs:LogEntry">
+            <Grid ColumnDefinitions="Auto,52,*">
+              <TextBlock Classes="logText muted" Text="{Binding Time}" Margin="0,0,10,0" />
+              <TextBlock Grid.Column="1" Classes="logText level" Classes.warn="{Binding IsWarning}" Classes.error="{Binding IsError}"
+                         Text="{Binding LevelText}" />
+              <TextBlock Grid.Column="2" Classes="logText message" Classes.error="{Binding IsError}" Text="{Binding Message}" TextWrapping="Wrap" />
+            </Grid>
+          </DataTemplate>
+        </ListBox.ItemTemplate>
+      </ListBox>
+      <TextBlock x:Name="LogEmptyText" Text="{Binding EmptyText}" Classes="muted" HorizontalAlignment="Center" VerticalAlignment="Center"
+                 IsVisible="{Binding EmptyText, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+    </Panel>
+  </DockPanel>
+</UserControl>

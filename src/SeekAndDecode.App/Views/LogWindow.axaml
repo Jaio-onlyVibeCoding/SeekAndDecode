@@ -1,0 +1,13 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:vm="using:SeekAndDecode.App.ViewModels"
+        xmlns:views="using:SeekAndDecode.App.Views"
+        x:Class="SeekAndDecode.App.Views.LogWindow"
+        x:DataType="vm:LogPanelViewModel"
+        Icon="avares://SeekAndDecode/Assets/SeD.ico"
+        Title="Seek and Decode - Log"
+        MinWidth="320" MinHeight="240"
+        Background="{StaticResource SadWindowBrush}">
+  <!-- Detached Log panel (spec/70): closed by its X or by the Log button of the main window; Attach puts it back above the page -->
+  <views:LogPanelView x:Name="DetachedLogPanel" />
+</Window>

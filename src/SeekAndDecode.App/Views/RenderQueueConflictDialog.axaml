@@ -1,0 +1,38 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:SeekAndDecode.App.ViewModels"
+             x:Class="SeekAndDecode.App.Views.RenderQueueConflictDialog"
+             x:DataType="vm:RenderQueueViewModel">
+  <!-- Render Queue: an output name already taken (spec/60 "Output rules"); Files and Timecoder pages -->
+  <Border x:Name="ConflictDialog" Background="{StaticResource SadOverlayBrush}"
+          IsVisible="{Binding IsConflictVisible, FallbackValue=False}">
+    <Border Classes="card" MaxWidth="520" HorizontalAlignment="Center" VerticalAlignment="Center">
+      <StackPanel Spacing="12">
+        <StackPanel Spacing="4">
+          <TextBlock Classes="h2" Text="The output file already exists" />
+          <!-- With Allow overwriting files off: how to turn it on, in the title's style and yellow (decision R3-1) -->
+          <TextBlock x:Name="ConflictHintText" Classes="h2" Text="{Binding ConflictHint}" Foreground="{StaticResource SadWarningBrush}"
+                     TextWrapping="Wrap" IsVisible="{Binding HasConflictHint}" />
+        </StackPanel>
+        <!-- Name and folder in columns (decision R3-1) -->
+        <Grid x:Name="ConflictPathGrid" ColumnDefinitions="Auto,*" RowDefinitions="Auto,Auto" ColumnSpacing="12" RowSpacing="4">
+          <TextBlock Classes="muted" Text="File" VerticalAlignment="Top" />
+          <SelectableTextBlock x:Name="ConflictFileNameText" Grid.Column="1" Text="{Binding ConflictFileName}" FontWeight="SemiBold" TextWrapping="Wrap" />
+          <TextBlock Grid.Row="1" Classes="muted" Text="Folder" VerticalAlignment="Top" />
+          <SelectableTextBlock x:Name="ConflictFolderText" Grid.Row="1" Grid.Column="1" Text="{Binding ConflictFolder}" TextWrapping="Wrap" />
+        </Grid>
+        <SelectableTextBlock x:Name="ConflictText" Text="{Binding ConflictText}" TextWrapping="Wrap" />
+        <CheckBox x:Name="ConflictApplyToAllCheck" Content="Apply to all the other names already taken in this batch" IsChecked="{Binding ConflictApplyToAll}" IsVisible="{Binding IsApplyToAllOffered}" />
+        <StackPanel Orientation="Horizontal" Spacing="8" HorizontalAlignment="Right">
+          <Button x:Name="ConflictSkipButton" Content="Skip" Command="{Binding ConflictSkipCommand}" ToolTip.Tip="{Binding ConflictSkipTip}" />
+          <Button x:Name="ConflictOverwriteButton" Content="Overwrite" Command="{Binding ConflictOverwriteCommand}" IsEnabled="{Binding CanOverwriteConflict}"
+                  IsVisible="{Binding IsOverwriteOffered}" ToolTip.ShowOnDisabled="True"
+                  ToolTip.Tip="Replace the existing file when the conversion ends; it is deleted for good (never the source of a conversion or another job's output)" />
+          <Button x:Name="ConflictRenameButton" Content="Rename automatically" Classes="accent" Command="{Binding ConflictRenameCommand}"
+                  ToolTip.Tip="Save as &quot;name_2&quot; next to it" />
+        </StackPanel>
+      </StackPanel>
+    </Border>
+  </Border>
+
+</UserControl>

@@ -1,0 +1,35 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:listing="using:SeekAndDecode.Core.Listing"
+             xmlns:views="using:SeekAndDecode.App.Views"
+             x:Class="SeekAndDecode.App.Views.FileDetailsTable"
+             x:Name="Root">
+  <!-- The lines of a Details window in columns (decision R3-1): When (only when the lines have it), Name, Folder, What.
+       Long values are cut with "..." and shown whole in their tooltip; a line without a path shows only its text, across the row. -->
+  <DockPanel>
+    <Grid x:Name="HeaderGrid" DockPanel.Dock="Top" Margin="8,0,12,4" ColumnDefinitions="Auto,2*,3*,2*" ColumnSpacing="12">
+      <TextBlock Width="{Binding #Root.WhenWidth}" Classes="muted" FontSize="11" Text="When" IsVisible="{Binding #Root.HasWhen}" />
+      <TextBlock Grid.Column="1" Classes="muted" FontSize="11" Text="Name" />
+      <TextBlock Grid.Column="2" Classes="muted" FontSize="11" Text="Folder" />
+      <TextBlock Grid.Column="3" Classes="muted" FontSize="11" Text="{Binding #Root.WhatHeader}" />
+    </Grid>
+    <ListBox x:Name="RowsList" ItemsSource="{Binding #Root.Rows}" Background="Transparent">
+      <ListBox.ItemTemplate>
+        <DataTemplate x:DataType="listing:FileDetailRow">
+          <Grid ColumnDefinitions="Auto,2*,3*,2*" ColumnSpacing="12">
+            <TextBlock Width="{Binding $parent[views:FileDetailsTable].WhenWidth}" Text="{Binding When}" FontSize="12" Classes="muted" VerticalAlignment="Center"
+                       IsVisible="{Binding When, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+            <TextBlock x:Name="NameCell" Grid.Column="1" Text="{Binding Name}" FontSize="12" FontWeight="SemiBold" TextTrimming="CharacterEllipsis"
+                       ToolTip.Tip="{Binding Name}" VerticalAlignment="Center" />
+            <TextBlock x:Name="FolderCell" Grid.Column="2" Text="{Binding Folder}" FontSize="12" Classes="muted" TextTrimming="LeadingCharacterEllipsis"
+                       ToolTip.Tip="{Binding Folder}" VerticalAlignment="Center" />
+            <TextBlock x:Name="WhatCell" Grid.Column="3" Text="{Binding What}" FontSize="12" TextTrimming="CharacterEllipsis" ToolTip.Tip="{Binding What}"
+                       VerticalAlignment="Center" IsVisible="{Binding Name, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+            <TextBlock x:Name="NoteCell" Grid.Column="1" Grid.ColumnSpan="3" Text="{Binding What}" FontSize="12" Classes="muted" VerticalAlignment="Center"
+                       IsVisible="{Binding Name, Converter={x:Static StringConverters.IsNullOrEmpty}}" />
+          </Grid>
+        </DataTemplate>
+      </ListBox.ItemTemplate>
+    </ListBox>
+  </DockPanel>
+</UserControl>

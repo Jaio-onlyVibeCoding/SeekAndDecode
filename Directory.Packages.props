@@ -1,0 +1,22 @@
+<Project>
+  <!-- Central package versions. Every new dependency needs a reason (see docs/DECISIONS.md). -->
+  <PropertyGroup>
+    <ManagePackageVersionsCentrally>true</ManagePackageVersionsCentrally>
+  </PropertyGroup>
+  <ItemGroup>
+    <!-- UI toolkit (decision 8) -->
+    <PackageVersion Include="Avalonia" Version="12.1.4" />
+    <PackageVersion Include="Avalonia.Desktop" Version="12.1.4" />
+    <PackageVersion Include="Avalonia.Themes.Fluent" Version="12.1.4" />
+    <!-- MVVM with source generators, no reflection: safe for single-file publish (M1 decision) -->
+    <PackageVersion Include="CommunityToolkit.Mvvm" Version="8.4.2" />
+    <!-- Dependency injection (spec/10) -->
+    <PackageVersion Include="Microsoft.Extensions.DependencyInjection" Version="10.0.14" />
+    <!-- Headless UI tests (spec/80) -->
+    <PackageVersion Include="Avalonia.Headless.XUnit" Version="12.1.4" />
+    <!-- Test framework: xUnit v3 3.x, the line Avalonia.Headless.XUnit 12.1.4 is built against -->
+    <PackageVersion Include="xunit.v3" Version="3.2.2" />
+    <PackageVersion Include="xunit.runner.visualstudio" Version="3.1.5" />
+    <PackageVersion Include="Microsoft.NET.Test.Sdk" Version="18.11.0" />
+  </ItemGroup>
+</Project>

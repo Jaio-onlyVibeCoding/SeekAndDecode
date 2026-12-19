@@ -1,0 +1,15 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Everything that touches the outside world, behind interfaces (spec/10). -->
+  <PropertyGroup>
+    <RootNamespace>SeekAndDecode.Infrastructure</RootNamespace>
+    <!-- LibraryImport (source-generated P/Invoke) for Credential Manager and network connections -->
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+  </PropertyGroup>
+  <ItemGroup>
+    <!-- Shown by the bundled mpv for audio files (scripts/make-audio-icon.ps1, spec/50) -->
+    <EmbeddedResource Include="Assets\player-audio.png" LogicalName="SeekAndDecode.PlayerAudio.png" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\SeekAndDecode.Core\SeekAndDecode.Core.csproj" />
+  </ItemGroup>
+</Project>

@@ -1,0 +1,458 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:SeekAndDecode.App.ViewModels"
+             xmlns:views="using:SeekAndDecode.App.Views"
+             x:Class="SeekAndDecode.App.Views.CutterPageView"
+             x:DataType="vm:CutterPageViewModel"
+             Focusable="True">
+  <UserControl.Styles>
+    <!-- Render Queue closed: its top line is the theme colour (decision R5-2), as on the Files page -->
+    <Style Selector="Border#ConversionHeader">
+      <Setter Property="BorderBrush" Value="{StaticResource SadPanelBorderBrush}" />
+      <Setter Property="BorderThickness" Value="0,1,0,0" />
+    </Style>
+    <Style Selector="Border#ConversionHeader.queueClosed">
+      <Setter Property="BorderBrush" Value="{StaticResource SadAccentBrush}" />
+      <Setter Property="BorderThickness" Value="0,2,0,0" />
+    </Style>
+    <Style Selector="TextBlock.fieldError">
+      <Setter Property="Foreground" Value="{StaticResource SadErrorBrush}" />
+      <Setter Property="TextWrapping" Value="Wrap" />
+      <Setter Property="Margin" Value="0,2,0,0" />
+    </Style>
+    <Style Selector="TextBlock.fieldWarning">
+      <Setter Property="Foreground" Value="{StaticResource SadWarningBrush}" />
+      <Setter Property="TextWrapping" Value="Wrap" />
+      <Setter Property="Margin" Value="0,2,0,0" />
+    </Style>
+    <Style Selector="TextBox.invalid">
+      <Setter Property="BorderBrush" Value="{StaticResource SadErrorBrush}" />
+    </Style>
+    <Style Selector="Grid.form > TextBlock.label">
+      <Setter Property="VerticalAlignment" Value="Center" />
+      <Setter Property="Margin" Value="0,0,10,0" />
+    </Style>
+    <Style Selector="NumericUpDown.seconds">
+      <Setter Property="Width" Value="110" />
+      <Setter Property="HorizontalAlignment" Value="Left" />
+      <Setter Property="Increment" Value="0.5" />
+      <Setter Property="Minimum" Value="0" />
+      <Setter Property="Maximum" Value="{x:Static vm:CutterPageViewModel.MaxSeconds}" />
+      <Setter Property="FormatString" Value="0.###" />
+    </Style>
+    <Style Selector="NumericUpDown.small">
+      <Setter Property="Width" Value="78" />
+      <Setter Property="Increment" Value="0.1" />
+      <Setter Property="Minimum" Value="0" />
+      <Setter Property="Maximum" Value="{x:Static vm:CutterPageViewModel.MaxSeconds}" />
+      <Setter Property="FormatString" Value="0.###" />
+      <Setter Property="ShowButtonSpinner" Value="False" />
+    </Style>
+    <Style Selector="ListBox#PartsList > ListBoxItem">
+      <Setter Property="Padding" Value="0" />
+      <Setter Property="MinHeight" Value="0" />
+    </Style>
+    <Style Selector="Button.rowAction">
+      <Setter Property="Background" Value="Transparent" />
+      <Setter Property="BorderThickness" Value="0" />
+      <Setter Property="Padding" Value="0" />
+      <Setter Property="Width" Value="22" />
+      <Setter Property="Height" Value="22" />
+      <Setter Property="Focusable" Value="False" />
+      <Setter Property="HorizontalContentAlignment" Value="Center" />
+      <Setter Property="VerticalContentAlignment" Value="Center" />
+    </Style>
+    <Style Selector="Button.rowAction Path">
+      <Setter Property="Stroke" Value="{StaticResource SadTextBrush}" />
+    </Style>
+    <Style Selector="TextBlock.cell">
+      <Setter Property="VerticalAlignment" Value="Center" />
+      <Setter Property="TextTrimming" Value="CharacterEllipsis" />
+      <Setter Property="Margin" Value="6,0" />
+    </Style>
+    <Style Selector="TextBlock.mono">
+      <Setter Property="FontFamily" Value="Consolas, Cascadia Mono, monospace" />
+    </Style>
+    <Style Selector="TextBox.cellEdit">
+      <Setter Property="FontFamily" Value="Consolas, Cascadia Mono, monospace" />
+      <Setter Property="Padding" Value="3,0" />
+      <Setter Property="MinHeight" Value="24" />
+      <Setter Property="Height" Value="24" />
+      <Setter Property="Margin" Value="2,0" />
+      <Setter Property="VerticalContentAlignment" Value="Center" />
+    </Style>
+    <Style Selector="TextBlock.head">
+      <Setter Property="VerticalAlignment" Value="Center" />
+      <Setter Property="FontWeight" Value="SemiBold" />
+      <Setter Property="Margin" Value="6,0" />
+    </Style>
+    <Style Selector="Button.zoom">
+      <Setter Property="MinWidth" Value="22" />
+      <Setter Property="Height" Value="20" />
+      <Setter Property="Padding" Value="5,0" />
+      <Setter Property="FontSize" Value="11" />
+      <Setter Property="HorizontalContentAlignment" Value="Center" />
+      <Setter Property="VerticalContentAlignment" Value="Center" />
+    </Style>
+    <Style Selector="Button.key">
+      <Setter Property="Padding" Value="8,4" />
+      <Setter Property="MinWidth" Value="34" />
+      <Setter Property="HorizontalContentAlignment" Value="Center" />
+    </Style>
+  </UserControl.Styles>
+
+  <Panel>
+    <DockPanel x:Name="Root">
+      <!-- The Render Queue panel, shared with the Files page (spec/20): same show/hide and height -->
+      <StackPanel DockPanel.Dock="Bottom">
+        <Border x:Name="SplitterHandle" Height="5" Background="{StaticResource SadAccentBrush}" Cursor="SizeNorthSouth"
+                IsVisible="{Binding Queue.IsConversionPanelExpanded}" ToolTip.Tip="Drag to resize the Render Queue panel" />
+        <Border x:Name="ConversionBody" Background="{StaticResource SadPanelBrush}" Height="{Binding Queue.ConversionPanelHeight}"
+                IsVisible="{Binding Queue.IsConversionPanelExpanded}">
+          <views:RenderQueueCard x:Name="CutterQueueCard" Margin="8" TextElement.FontSize="12" DataContext="{Binding Queue.RenderQueue}"
+                                 EmptyText="{x:Static vm:CutterPageViewModel.EmptyQueueText}"
+                                 IsVisible="{Binding $self.DataContext, Converter={x:Static ObjectConverters.IsNotNull}}" />
+        </Border>
+        <Border x:Name="ConversionHeader" Background="{StaticResource SadPanelBrush}" Classes.queueClosed="{Binding !Queue.IsConversionPanelExpanded}"
+                Padding="8,0,12,0" Height="32">
+          <DockPanel>
+            <Button x:Name="CutterQueueToggleButton" DockPanel.Dock="Left" Width="32" Height="24" Padding="0" HorizontalContentAlignment="Center" VerticalContentAlignment="Center"
+                    VerticalAlignment="Center" Command="{Binding Queue.ToggleConversionPanelCommand}" ToolTip.Tip="{Binding Queue.ConversionToggleTip}"
+                    AutomationProperties.Name="Expand or collapse the Render Queue panel">
+              <Panel>
+                <views:IconPath Classes="icon" Width="14" Height="7" Data="{x:Static vm:SidebarIcons.ChevronUp}" Stroke="{Binding $parent[Button].Foreground}" IsVisible="{Binding !Queue.IsConversionPanelExpanded}" />
+                <views:IconPath Classes="icon" Width="14" Height="7" Data="{x:Static vm:SidebarIcons.ChevronDown}" Stroke="{Binding $parent[Button].Foreground}" IsVisible="{Binding Queue.IsConversionPanelExpanded}" />
+              </Panel>
+            </Button>
+            <TextBlock DockPanel.Dock="Left" Text="Render Queue" FontWeight="SemiBold" VerticalAlignment="Center" Margin="8,0,16,0" />
+            <ProgressBar DockPanel.Dock="Left" Value="{Binding Queue.ConversionPercent}" Minimum="0" Maximum="100" Width="160" Height="6" MinWidth="0"
+                         VerticalAlignment="Center" Margin="0,0,12,0" IsVisible="{Binding Queue.ShowConversionProgress}" ToolTip.Tip="Progress of all the jobs of this run" />
+            <TextBlock x:Name="CutterQueueSummary" Text="{Binding Queue.ConversionSummary}" Classes="muted" VerticalAlignment="Center" />
+          </DockPanel>
+        </Border>
+      </StackPanel>
+
+      <StackPanel DockPanel.Dock="Top" Margin="24,20,24,10" Spacing="2">
+        <TextBlock Classes="h1" Text="Cutter" />
+        <TextBlock Classes="muted" TextWrapping="Wrap" Text="Trims one video or audio file: keep parts from the head, the tail and the middle, join them, export. The file itself is never changed." />
+      </StackPanel>
+
+      <!-- Two columns (decision M5f-7): the file on the left, the settings on the right. In a small window the page scrolls instead of laying
+           one part over another: the columns keep their least width (600, the parts table, + 16 + 430) and the left one its least height; with room, the frame grows -->
+      <ScrollViewer x:Name="CutterPageScroll" HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Auto" AllowAutoHide="False">
+      <Grid x:Name="PageGrid" ColumnDefinitions="*,Auto" Margin="24,0,0,12" MinWidth="1046">
+        <Border x:Name="DropZone" Background="Transparent" DragDrop.AllowDrop="True" MinWidth="600">
+          <Panel>
+            <Grid x:Name="FileArea" RowDefinitions="Auto,*,Auto,Auto,Auto,Auto" RowSpacing="6">
+              <!-- File -->
+              <DockPanel>
+                <StackPanel DockPanel.Dock="Left" Orientation="Horizontal" Spacing="6">
+                  <Button x:Name="CutterOpenButton" Content="Open..." Command="{Binding OpenFileCommand}" ToolTip.Tip="Open a video or audio file (it is also added to the Files list)" />
+                  <Button x:Name="CutterCloseButton" Content="Close" Command="{Binding CloseFileCommand}" IsEnabled="{Binding HasFile}"
+                          ToolTip.Tip="Close the file: its parts go (queued jobs stay)" />
+                </StackPanel>
+                <TextBlock x:Name="CutterFileTitle" Text="{Binding FileTitle}" FontWeight="SemiBold" VerticalAlignment="Center" Margin="12,0,0,0" TextTrimming="CharacterEllipsis"
+                           ToolTip.Tip="{Binding SourcePath}" />
+              </DockPanel>
+
+              <!-- The frame (video), or the state of the file -->
+              <Border Grid.Row="1" Classes="card" Padding="0" Background="Black" MinHeight="160" ClipToBounds="True">
+                <Panel>
+                  <views:FrameCanvas x:Name="CutterFrame" Source="{Binding Frames.Image}" FrameSize="{Binding Frames.DisplaySize}" IsHitTestVisible="False"
+                                     IsVisible="{Binding ShowFrame}" />
+                  <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center" Spacing="8" Margin="24" MaxWidth="440">
+                    <TextBlock x:Name="CutterEmptyText" Text="{x:Static vm:CutterPageViewModel.EmptyText}" Foreground="#B0B4BA" TextWrapping="Wrap" TextAlignment="Center"
+                               IsVisible="{Binding IsEmpty}" />
+                    <StackPanel Orientation="Horizontal" Spacing="8" HorizontalAlignment="Center" IsVisible="{Binding HasFileState}">
+                      <ProgressBar IsIndeterminate="True" Width="80" MinWidth="80" VerticalAlignment="Center" IsVisible="{Binding !FileStateIsError}" />
+                      <TextBlock x:Name="CutterFileStateText" Text="{Binding FileState}" TextWrapping="Wrap" VerticalAlignment="Center"
+                                 Foreground="{Binding FileStateIsError, Converter={x:Static views:CutterPageView.StateBrush}}" />
+                    </StackPanel>
+                    <TextBlock Text="{Binding Frames.Error}" Foreground="{StaticResource SadErrorBrush}" TextWrapping="Wrap" TextAlignment="Center" IsVisible="{Binding Frames.HasError}" />
+                  </StackPanel>
+                  <!-- A sound file: the bar and its waveform fill the frame's place -->
+                  <views:CutBar x:Name="CutterSoundBar" Margin="0,8" IsVisible="{Binding IsAudio}" Duration="{Binding Duration}" Position="{Binding Position}" ViewStart="{Binding ViewStart}" ViewLength="{Binding ViewLength}" Parts="{Binding Parts}"
+                                MarkIn="{Binding MarkIn}" MarkOut="{Binding MarkOut}" Waveform="{Binding Waveform}" ShowWaveform="True" IsRemoveMode="{Binding IsRemoveMode}"
+                                ToolTip.Tip="Click or drag to move the cursor. Hold Left or Right to listen. Ctrl+wheel zooms" />
+                  <ProgressBar IsIndeterminate="True" Width="80" MinWidth="80" HorizontalAlignment="Right" VerticalAlignment="Top" Margin="8"
+                               IsVisible="{Binding Frames.IsLoading}" ToolTip.Tip="Reading the frame" />
+                </Panel>
+              </Border>
+
+              <!-- Keys: frames, go to, marks -->
+              <WrapPanel Grid.Row="2" ItemSpacing="6" LineSpacing="6" IsEnabled="{Binding IsReady}">
+                <Button x:Name="CutterFirstButton" Classes="key" Command="{Binding FirstCommand}" ToolTip.Tip="First frame (Home)" AutomationProperties.Name="First frame">
+                  <views:IconPath Classes="icon" Width="12" Height="12" Stroke="{Binding $parent[Button].Foreground}" Data="M6,5 V19 M18,5 L9,12 L18,19 Z" />
+                </Button>
+                <Button x:Name="CutterPreviousButton" Classes="key" Command="{Binding PreviousCommand}" ToolTip.Tip="Previous frame (Left; Shift+Left: one second back). Sound: 10 ms" AutomationProperties.Name="Previous frame">
+                  <views:IconPath Classes="icon" Width="12" Height="12" Stroke="{Binding $parent[Button].Foreground}" Data="M16,5 L7,12 L16,19 Z" />
+                </Button>
+                <Border Classes="card" Padding="8,3" MinWidth="150" VerticalAlignment="Center">
+                  <StackPanel Orientation="Horizontal" Spacing="10">
+                    <TextBlock x:Name="CutterPositionText" Classes="mono" Text="{Binding PositionText}" VerticalAlignment="Center" />
+                    <TextBlock Classes="muted mono" Text="{Binding Frames.FrameText}" VerticalAlignment="Center" IsVisible="{Binding IsVideo}" />
+                  </StackPanel>
+                </Border>
+                <Button x:Name="CutterNextButton" Classes="key" Command="{Binding NextCommand}" ToolTip.Tip="Next frame (Right; Shift+Right: one second on). Sound: 10 ms" AutomationProperties.Name="Next frame">
+                  <views:IconPath Classes="icon" Width="12" Height="12" Stroke="{Binding $parent[Button].Foreground}" Data="M8,5 L17,12 L8,19 Z" />
+                </Button>
+                <Button x:Name="CutterLastButton" Classes="key" Command="{Binding LastCommand}" ToolTip.Tip="Last frame (End)" AutomationProperties.Name="Last frame">
+                  <views:IconPath Classes="icon" Width="12" Height="12" Stroke="{Binding $parent[Button].Foreground}" Data="M18,5 V19 M6,5 L15,12 L6,19 Z" />
+                </Button>
+                <TextBox x:Name="CutterGoToBox" Width="130" Text="{Binding GoToText}" PlaceholderText="Go to" AutomationProperties.Name="Go to"
+                         Classes.invalid="{Binding GoToError, Converter={x:Static ObjectConverters.IsNotNull}}"
+                         ToolTip.Tip="{Binding GoToTip}" />
+                <Button x:Name="CutterInButton" Classes="key" Content="I" Command="{Binding SetInCommand}" FontWeight="SemiBold"
+                        ToolTip.Tip="Mark In (I): the part starts at the frame on screen" />
+                <Button x:Name="CutterOutButton" Classes="key" Content="O" Command="{Binding SetOutCommand}" FontWeight="SemiBold"
+                        ToolTip.Tip="Mark Out (O): the part ends after the frame on screen. With In, the part is added (or removed in Remove mode)" />
+                <ToggleButton x:Name="CutterRemoveModeButton" Content="Remove mode" IsChecked="{Binding IsRemoveMode}"
+                              ToolTip.Tip="Off: I and O add a part to keep. On: I and O take a section out (a middle section splits a part; with no part, from the whole file)" />
+                <TextBlock x:Name="CutterMarksText" Text="{Binding MarksText}" Foreground="{StaticResource SadWarningBrush}" VerticalAlignment="Center" />
+              </WrapPanel>
+
+              <!-- The bar: the whole file, the parts, the marks, the waveform -->
+              <StackPanel Grid.Row="3" Spacing="4" IsEnabled="{Binding IsReady}">
+                <views:CutBar x:Name="CutterBar" IsVisible="{Binding !IsAudio}" Duration="{Binding Duration}" Position="{Binding Position}" ViewStart="{Binding ViewStart}" ViewLength="{Binding ViewLength}" Parts="{Binding Parts}"
+                              MarkIn="{Binding MarkIn}" MarkOut="{Binding MarkOut}" Waveform="{Binding Waveform}" ShowWaveform="{Binding WantsWaveform}" WaveformOffset="{Binding WaveformOffset}"
+                              IsRemoveMode="{Binding IsRemoveMode}" ToolTip.Tip="Click or drag to move the cursor; release for the exact frame. Ctrl+wheel zooms" />
+                <!-- The ScrollBar shows and hides itself by its own rule: the row decides -->
+                <Panel x:Name="CutterZoomScrollRow" IsVisible="{Binding IsZoomed}">
+                  <ScrollBar x:Name="CutterZoomScroll" Orientation="Horizontal" AllowAutoHide="False" Visibility="Visible" Minimum="0" Maximum="{Binding ScrollMaximum}"
+                             ViewportSize="{Binding ViewLength}" LargeChange="{Binding ViewLength}" Value="{Binding ViewStart, Mode=TwoWay}"
+                             AutomationProperties.Name="Scroll the zoomed bar" />
+                </Panel>
+                <DockPanel>
+                  <!-- Zoom (decision M5f-10) -->
+                  <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Spacing="4" Margin="8,0,0,0">
+                    <TextBlock x:Name="CutterViewText" Classes="muted mono" Text="{Binding ViewText}" VerticalAlignment="Center" Margin="0,0,4,0" />
+                    <Button x:Name="CutterZoomOutButton" Classes="zoom" Content="−" Command="{Binding ZoomOutCommand}" ToolTip.Tip="Zoom out around the cursor (Ctrl+wheel on the bar: around the pointer)"
+                            AutomationProperties.Name="Zoom out" />
+                    <Button x:Name="CutterZoomInButton" Classes="zoom" Content="+" Command="{Binding ZoomInCommand}" ToolTip.Tip="Zoom in around the cursor (Ctrl+wheel on the bar: around the pointer), down to one second"
+                            AutomationProperties.Name="Zoom in" />
+                    <Button x:Name="CutterZoomFitButton" Classes="zoom" Content="Fit" Command="{Binding ZoomFitCommand}" ToolTip.Tip="Show the whole file" />
+                  </StackPanel>
+                  <CheckBox x:Name="CutterWaveformCheck" DockPanel.Dock="Left" Content="Waveform" IsChecked="{Binding ShowVideoWaveform}" IsVisible="{Binding CanShowVideoWaveform}"
+                            ToolTip.Tip="Draw the sound under the bar of this video (ffmpeg reads it once, in the background)" />
+                  <StackPanel DockPanel.Dock="Left" Orientation="Horizontal" Spacing="8" Margin="8,0,0,0" IsVisible="{Binding IsWaveformLoading}">
+                    <ProgressBar IsIndeterminate="True" Width="60" MinWidth="60" VerticalAlignment="Center" />
+                    <TextBlock Classes="muted" Text="Drawing the waveform..." VerticalAlignment="Center" />
+                  </StackPanel>
+                  <StackPanel DockPanel.Dock="Left" Orientation="Horizontal" Spacing="8" Margin="8,0,0,0" IsVisible="{Binding Frames.IsIndexing}">
+                    <ProgressBar IsIndeterminate="True" Width="60" MinWidth="60" VerticalAlignment="Center" />
+                    <TextBlock Classes="muted" Text="{Binding Frames.IndexText}" VerticalAlignment="Center" />
+                  </StackPanel>
+                  <TextBlock x:Name="CutterSummaryText" Text="{Binding Summary}" Classes="muted" HorizontalAlignment="Right" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
+                </DockPanel>
+              </StackPanel>
+
+              <!-- The parts toolbar -->
+              <StackPanel Grid.Row="4" Orientation="Horizontal" Spacing="6">
+                <TextBlock Text="Parts kept" FontWeight="SemiBold" VerticalAlignment="Center" Margin="0,0,6,0" />
+                <Button x:Name="CutterMoveUpButton" Command="{Binding MoveUpCommand}" ToolTip.Tip="Move the selected part up (Alt+Up)" AutomationProperties.Name="Move up" Padding="8,5">
+                  <views:IconPath Classes="icon" Width="12" Height="12" Stroke="{Binding $parent[Button].Foreground}" Data="M12,19 V5 M6,11 L12,5 L18,11" />
+                </Button>
+                <Button x:Name="CutterMoveDownButton" Command="{Binding MoveDownCommand}" ToolTip.Tip="Move the selected part down (Alt+Down)" AutomationProperties.Name="Move down" Padding="8,5">
+                  <views:IconPath Classes="icon" Width="12" Height="12" Stroke="{Binding $parent[Button].Foreground}" Data="M12,5 V19 M6,13 L12,19 L18,13" />
+                </Button>
+                <Button x:Name="CutterClearPartsButton" Content="Clear" Command="{Binding ClearPartsCommand}" IsEnabled="{Binding HasParts}" ToolTip.Tip="Remove every part" />
+                <Button x:Name="CutterPreviewButton" Command="{Binding PreviewCommand}" IsEnabled="{Binding CanPreview}" ToolTip.Tip="{Binding PreviewTip}" ToolTip.ShowOnDisabled="True" Margin="12,0,0,0">
+                  <StackPanel Orientation="Horizontal" Spacing="6">
+                    <views:IconPath Classes="icon" Width="12" Height="12" Stroke="{Binding $parent[Button].Foreground}" Data="M7,4 L20,12 L7,20 Z" />
+                    <TextBlock Text="Preview in player" VerticalAlignment="Center" />
+                  </StackPanel>
+                </Button>
+                <StackPanel Orientation="Horizontal" Spacing="8" IsVisible="{Binding IsPreviewOpening}">
+                  <ProgressBar IsIndeterminate="True" Width="60" MinWidth="60" VerticalAlignment="Center" />
+                  <TextBlock Classes="muted" Text="Opening mpv..." VerticalAlignment="Center" />
+                </StackPanel>
+                <TextBlock x:Name="CutterPreviewProblem" Text="{Binding PreviewProblem}" Foreground="{StaticResource SadErrorBrush}" VerticalAlignment="Center"
+                           IsVisible="{Binding PreviewProblem, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" TextTrimming="CharacterEllipsis" />
+              </StackPanel>
+
+              <!-- The parts table: drag a row or Alt+Up / Alt+Down to move it -->
+              <Border Grid.Row="5" Classes="card" Padding="0" Height="190" Background="{StaticResource SadPanelBrush}">
+                <DockPanel>
+                  <Grid DockPanel.Dock="Top" Height="28" ColumnDefinitions="30,92,92,92,262,*,30,16" Background="{StaticResource SadPanelBorderBrush}">
+                    <TextBlock Classes="head" Text="#" />
+                    <TextBlock Grid.Column="1" Classes="head" Text="Start" />
+                    <TextBlock Grid.Column="2" Classes="head" Text="End" />
+                    <TextBlock Grid.Column="3" Classes="head" Text="Length" />
+                    <TextBlock Grid.Column="4" Classes="head" Text="Join after" />
+                    <TextBlock Grid.Column="5" Classes="head" Text="Note" />
+                  </Grid>
+                  <Panel>
+                    <ListBox x:Name="PartsList" ItemsSource="{Binding Rows}" SelectedItem="{Binding SelectedRow}" SelectionMode="Single" Background="Transparent"
+                             AutomationProperties.Name="Parts kept" ScrollViewer.HorizontalScrollBarVisibility="Disabled" ScrollViewer.AllowAutoHide="False">
+                      <ListBox.ItemTemplate>
+                        <DataTemplate DataType="vm:CutterPartRowViewModel">
+                          <Grid Height="30" ColumnDefinitions="30,92,92,92,262,*,30,16" Background="Transparent" ToolTip.Tip="{Binding Tip}">
+                            <TextBlock Classes="cell muted" Text="{Binding Number}" />
+                            <!-- First click selects the row, a second click types in the field (decision M5f-11) -->
+                            <Panel Grid.Column="1" Classes="timeCell" Tag="Start" Background="Transparent">
+                              <TextBlock Classes="cell mono" Text="{Binding StartText}" IsVisible="{Binding !IsEditingStart}" ToolTip.Tip="{x:Static views:CutterPageView.CellTip}" />
+                              <TextBox Classes="cellEdit" Text="{Binding EditText}" IsVisible="{Binding IsEditingStart}" Classes.invalid="{Binding EditError, Converter={x:Static ObjectConverters.IsNotNull}}"
+                                       ToolTip.Tip="{Binding EditTip}" AutomationProperties.Name="Start" />
+                            </Panel>
+                            <Panel Grid.Column="2" Classes="timeCell" Tag="End" Background="Transparent">
+                              <TextBlock Classes="cell mono" Text="{Binding EndText}" IsVisible="{Binding !IsEditingEnd}" ToolTip.Tip="{x:Static views:CutterPageView.CellTip}" />
+                              <TextBox Classes="cellEdit" Text="{Binding EditText}" IsVisible="{Binding IsEditingEnd}" Classes.invalid="{Binding EditError, Converter={x:Static ObjectConverters.IsNotNull}}"
+                                       ToolTip.Tip="{Binding EditTip}" AutomationProperties.Name="End" />
+                            </Panel>
+                            <Panel Grid.Column="3" Classes="timeCell" Tag="Length" Background="Transparent">
+                              <TextBlock Classes="cell mono" Text="{Binding LengthText}" IsVisible="{Binding !IsEditingLength}" ToolTip.Tip="{x:Static views:CutterPageView.CellTip}" />
+                              <TextBox Classes="cellEdit" Text="{Binding EditText}" IsVisible="{Binding IsEditingLength}" Classes.invalid="{Binding EditError, Converter={x:Static ObjectConverters.IsNotNull}}"
+                                       ToolTip.Tip="{Binding EditTip}" AutomationProperties.Name="Length" />
+                            </Panel>
+                            <StackPanel Grid.Column="4" Orientation="Horizontal" Spacing="4" VerticalAlignment="Center" IsVisible="{Binding HasJoin}">
+                              <ComboBox Width="142" ItemsSource="{x:Static vm:CutterPartRowViewModel.JoinChoices}" SelectedItem="{Binding SelectedJoin}"
+                                        AutomationProperties.Name="Join after" ToolTip.Tip="Default: the join of the Joins card. Or this join's own" />
+                              <NumericUpDown Classes="small" Width="52" MinWidth="0" Value="{Binding CrossfadeSeconds}" IsVisible="{Binding ShowCrossfade}" AutomationProperties.Name="Crossfade seconds"
+                                             ToolTip.Tip="Crossfade seconds" />
+                              <NumericUpDown Classes="small" Width="52" MinWidth="0" Value="{Binding FadeOutSeconds}" IsVisible="{Binding ShowFades}" AutomationProperties.Name="Fade out seconds"
+                                             ToolTip.Tip="Fade out seconds at the end of this part" />
+                              <NumericUpDown Classes="small" Width="52" MinWidth="0" Value="{Binding FadeInSeconds}" IsVisible="{Binding ShowFades}" AutomationProperties.Name="Fade in seconds"
+                                             ToolTip.Tip="Fade in seconds at the start of the next part" />
+                            </StackPanel>
+                            <TextBlock Grid.Column="5" Classes="cell" Text="{Binding NoteText}"
+                                       Foreground="{Binding HasProblem, Converter={x:Static views:CutterPageView.NoteBrush}}" />
+                            <Button Grid.Column="6" Classes="rowAction" Command="{Binding $parent[UserControl].((vm:CutterPageViewModel)DataContext).DeletePartCommand}" CommandParameter="{Binding}"
+                                    ToolTip.Tip="Delete this part (Delete)" AutomationProperties.Name="Delete part" HorizontalAlignment="Center">
+                              <views:IconPath Classes="icon" Width="13" Height="13" Data="M12,3 A9,9 0 1 0 12,21 A9,9 0 1 0 12,3 Z M8,12 H16" />
+                            </Button>
+                          </Grid>
+                        </DataTemplate>
+                      </ListBox.ItemTemplate>
+                    </ListBox>
+                    <TextBlock Text="No parts yet: move the cursor, press I at the start and O at the end of a part to keep." Classes="muted" TextWrapping="Wrap" TextAlignment="Center"
+                               HorizontalAlignment="Center" VerticalAlignment="Center" Margin="24" MaxWidth="420" IsVisible="{Binding !HasParts}" IsHitTestVisible="False" />
+                  </Panel>
+                </DockPanel>
+              </Border>
+            </Grid>
+          </Panel>
+        </Border>
+
+        <!-- Settings: Joins, Export, Add to queue -->
+        <ScrollViewer Grid.Column="1" Width="430" HorizontalScrollBarVisibility="Disabled" Margin="16,0,0,0">
+          <StackPanel Margin="0,0,20,8" Spacing="10">
+            <!-- Joins -->
+            <Border x:Name="JoinsCard" Classes="card" Padding="14">
+              <StackPanel Spacing="8">
+                <TextBlock Text="Joins" FontWeight="SemiBold" />
+                <Grid Classes="form" ColumnDefinitions="120,*" RowDefinitions="Auto,Auto,Auto,Auto" RowSpacing="6">
+                  <TextBlock Classes="label" Text="Fade in" />
+                  <NumericUpDown x:Name="CutterFadeInBox" Grid.Column="1" Classes="seconds" Value="{Binding FadeInSeconds}" AutomationProperties.Name="Fade in"
+                                 ToolTip.Tip="Seconds from black (and silence) at the start of the result; 0 = off" />
+                  <TextBlock Grid.Row="1" Classes="label" Text="Fade out" />
+                  <NumericUpDown x:Name="CutterFadeOutBox" Grid.Row="1" Grid.Column="1" Classes="seconds" Value="{Binding FadeOutSeconds}" AutomationProperties.Name="Fade out"
+                                 ToolTip.Tip="Seconds to black (and silence) at the end of the result; 0 = off" />
+                  <TextBlock Grid.Row="2" Classes="label" Text="Between parts" />
+                  <ComboBox x:Name="CutterJoinBox" Grid.Row="2" Grid.Column="1" Width="180" ItemsSource="{x:Static vm:CutterPageViewModel.JoinKinds}" SelectedItem="{Binding SelectedJoin}"
+                            AutomationProperties.Name="Between parts"
+                            ToolTip.Tip="Every join, unless a row of the table has its own. Crossfade overlaps the parts and shortens the result by that time" />
+                  <StackPanel Grid.Row="3" Grid.Column="1" Orientation="Horizontal" Spacing="6" IsVisible="{Binding IsCrossfadeJoin}">
+                    <NumericUpDown x:Name="CutterJoinCrossfadeBox" Classes="seconds" Value="{Binding JoinCrossfadeSeconds}" AutomationProperties.Name="Crossfade seconds"
+                                   ToolTip.Tip="Seconds the two parts overlap, picture and sound" />
+                    <TextBlock Classes="muted" Text="s" VerticalAlignment="Center" />
+                  </StackPanel>
+                  <StackPanel Grid.Row="3" Grid.Column="1" Orientation="Horizontal" Spacing="6" IsVisible="{Binding IsFadeJoin}">
+                    <NumericUpDown x:Name="CutterJoinFadeOutBox" Classes="small" Value="{Binding JoinFadeOutSeconds}" AutomationProperties.Name="Join fade out seconds"
+                                   ToolTip.Tip="Fade out seconds at the end of a part" />
+                    <TextBlock Classes="muted" Text="out" VerticalAlignment="Center" />
+                    <NumericUpDown x:Name="CutterJoinFadeInBox" Classes="small" Value="{Binding JoinFadeInSeconds}" AutomationProperties.Name="Join fade in seconds"
+                                   ToolTip.Tip="Fade in seconds at the start of the next part" />
+                    <TextBlock Classes="muted" Text="in" VerticalAlignment="Center" />
+                  </StackPanel>
+                </Grid>
+              </StackPanel>
+            </Border>
+
+            <!-- Export -->
+            <Border x:Name="ExportCard" Classes="card" Padding="14">
+              <StackPanel Spacing="8">
+                <TextBlock Text="Export" FontWeight="SemiBold" />
+
+                <!-- Format -->
+                <StackPanel Spacing="6">
+                  <CheckBox x:Name="CutterSameAsSourceCheck" Content="Same as source" IsChecked="{Binding SameAsSource}"
+                            ToolTip.Tip="The source's codec when the catalog has it; otherwise ProRes for video, WAV for sound" />
+                  <Grid Classes="form" ColumnDefinitions="120,*" RowDefinitions="Auto,Auto" RowSpacing="6" IsVisible="{Binding ShowVideoFormat}">
+                    <TextBlock Classes="label" Text="Codec" />
+                    <ComboBox x:Name="CutterCodecBox" Grid.Column="1" Width="200" ItemsSource="{x:Static vm:CutterPageViewModel.Codecs}" SelectedItem="{Binding SelectedCodec}"
+                              AutomationProperties.Name="Codec" />
+                    <TextBlock Grid.Row="1" Classes="label" Text="Codec option" />
+                    <Panel Grid.Row="1" Grid.Column="1">
+                      <ComboBox Width="140" ItemsSource="{x:Static vm:CutterPageViewModel.ProResProfiles}" SelectedItem="{Binding SelectedProResProfile}"
+                                IsVisible="{Binding ShowProResProfile}" AutomationProperties.Name="ProRes profile" />
+                      <ComboBox Width="140" ItemsSource="{x:Static vm:CutterPageViewModel.Mp4Qualities}" SelectedItem="{Binding SelectedMp4Quality}"
+                                IsVisible="{Binding ShowMp4Quality}" AutomationProperties.Name="MP4 quality" />
+                    </Panel>
+                  </Grid>
+                  <Grid Classes="form" ColumnDefinitions="120,*" RowDefinitions="Auto,Auto" RowSpacing="6" IsVisible="{Binding ShowAudioFormat}">
+                    <TextBlock Classes="label" Text="Format" />
+                    <ComboBox x:Name="CutterAudioFormatBox" Grid.Column="1" Width="140" ItemsSource="{x:Static vm:CutterPageViewModel.AudioFormats}" SelectedItem="{Binding SelectedAudioFormat}"
+                              AutomationProperties.Name="Audio format" />
+                    <TextBlock Grid.Row="1" Classes="label" Text="Quality" />
+                    <Panel Grid.Row="1" Grid.Column="1">
+                      <ComboBox Width="140" ItemsSource="{x:Static vm:CutterPageViewModel.WavBitDepths}" SelectedItem="{Binding SelectedWavBits}" IsVisible="{Binding IsWav}"
+                                AutomationProperties.Name="WAV bit depth" />
+                      <ComboBox Width="140" ItemsSource="{x:Static vm:CutterPageViewModel.Mp3Rates}" SelectedItem="{Binding SelectedMp3Rate}" IsVisible="{Binding IsMp3}"
+                                AutomationProperties.Name="MP3 bit rate" />
+                      <ComboBox Width="140" ItemsSource="{x:Static vm:CutterPageViewModel.AacRates}" SelectedItem="{Binding SelectedAacRate}" IsVisible="{Binding IsAac}"
+                                AutomationProperties.Name="AAC bit rate" />
+                    </Panel>
+                  </Grid>
+                </StackPanel>
+
+                <CheckBox x:Name="CutterEachPartCheck" Content="Each part as its own file" IsChecked="{Binding EachPart}"
+                          ToolTip.Tip="One file per part (name_part01, ...): the joins do not apply, every file gets the fade in and fade out" />
+                <CheckBox x:Name="CutterAudioOnlyCheck" Content="Audio only" IsChecked="{Binding AudioOnly}" IsVisible="{Binding IsVideo}"
+                          ToolTip.Tip="Export only the sound of this video" />
+                <CheckBox x:Name="CutterAllTracksCheck" Content="All audio tracks" IsChecked="{Binding AllAudioTracks}" IsEnabled="{Binding CanKeepAllTracks}"
+                          ToolTip.ShowOnDisabled="True" ToolTip.Tip="Keep every sound track of the file (a video output with more than one track); off: the first track" />
+
+                <!-- Where (decision M5f-7: as the Render Queue, the name editable) -->
+                <Grid Classes="form" ColumnDefinitions="120,*" RowDefinitions="Auto,Auto,Auto,Auto" RowSpacing="6" Margin="0,4,0,0">
+                  <TextBlock Classes="label" Text="Folder" />
+                  <CheckBox x:Name="CutterSourceFolderCheck" Grid.Column="1" Content="Source folder" IsChecked="{Binding SaveInSourceFolder}"
+                            ToolTip.Tip="Save next to the file being cut; untick to choose a folder" />
+                  <StackPanel Grid.Row="1" Grid.Column="1" IsVisible="{Binding !SaveInSourceFolder}">
+                    <DockPanel>
+                      <Button x:Name="CutterBrowseButton" DockPanel.Dock="Right" Margin="6,0,0,0" Content="Browse..." Command="{Binding BrowseFolderCommand}" ToolTip.Tip="Choose the output folder" />
+                      <TextBox x:Name="CutterFolderBox" Text="{Binding OutputFolder}" PlaceholderText="Choose an output folder" AutomationProperties.Name="Output folder"
+                               Classes.invalid="{Binding FolderError, Converter={x:Static ObjectConverters.IsNotNull}}" ToolTip.Tip="{Binding FolderError}" />
+                    </DockPanel>
+                    <TextBlock Classes="fieldError" Text="{Binding FolderError}" IsVisible="{Binding FolderError, Converter={x:Static ObjectConverters.IsNotNull}}" />
+                  </StackPanel>
+                  <TextBlock Grid.Row="2" Classes="label" Text="Suffix" />
+                  <TextBox x:Name="CutterSuffixBox" Grid.Row="2" Grid.Column="1" Width="140" HorizontalAlignment="Left" Text="{Binding Suffix}" AutomationProperties.Name="Suffix"
+                           ToolTip.Tip="Added to the source name to propose the file name" />
+                  <TextBlock Grid.Row="3" Classes="label" Text="File name" />
+                  <StackPanel Grid.Row="3" Grid.Column="1">
+                    <DockPanel>
+                      <TextBlock DockPanel.Dock="Right" Text="{Binding Extension}" Classes="muted" VerticalAlignment="Center" Margin="6,0,0,0" />
+                      <TextBox x:Name="CutterFileNameBox" Text="{Binding FileName}" AutomationProperties.Name="File name"
+                               Classes.invalid="{Binding NameError, Converter={x:Static ObjectConverters.IsNotNull}}"
+                               ToolTip.Tip="{Binding NameError, FallbackValue='The extension is added; with Each part, _part01, _part02... A taken name asks first'}" />
+                    </DockPanel>
+                    <TextBlock Classes="fieldError" Text="{Binding NameError}" IsVisible="{Binding NameError, Converter={x:Static ObjectConverters.IsNotNull}}" />
+                  </StackPanel>
+                </Grid>
+
+                <TextBlock x:Name="CutterNotesText" Classes="fieldWarning" Text="{Binding OutputNotes}" IsVisible="{Binding OutputNotes, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                <Button x:Name="CutterAddButton" Classes="accent" HorizontalAlignment="Right" Content="Add to queue" Command="{Binding AddToQueueCommand}" IsEnabled="{Binding CanAddToQueue}"
+                        ToolTip.ShowOnDisabled="True" ToolTip.Tip="{Binding AddTip}" />
+                <TextBlock x:Name="CutterAddBlockerText" Classes="muted" TextWrapping="Wrap" HorizontalAlignment="Right" TextAlignment="Right" Text="{Binding AddTip}" IsVisible="{Binding !CanAddToQueue}" />
+              </StackPanel>
+            </Border>
+          </StackPanel>
+        </ScrollViewer>
+      </Grid>
+      </ScrollViewer>
+    </DockPanel>
+
+    <!-- A name already in the output folder asks here, as on the Slideshow page -->
+    <views:RenderQueueConflictDialog DataContext="{Binding Queue.RenderQueue}" />
+  </Panel>
+</UserControl>

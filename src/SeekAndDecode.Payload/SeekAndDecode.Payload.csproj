@@ -1,0 +1,13 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!--
+    Holds ONLY the embedded ffmpeg archive (spec/10). It is a separate assembly so that the single-file host decompresses it
+    only when ffmpeg actually has to be extracted, not at every start. scripts/build.ps1 passes SadToolPayloadDir;
+    debug builds have no payload and use tools/ffmpeg instead.
+  -->
+  <PropertyGroup>
+    <RootNamespace>SeekAndDecode.Payload</RootNamespace>
+  </PropertyGroup>
+  <ItemGroup Condition="'$(SadToolPayloadDir)' != ''">
+    <EmbeddedResource Include="$(SadToolPayloadDir)\ffmpeg.zip" LogicalName="SeekAndDecode.Tools.ffmpeg.zip" />
+  </ItemGroup>
+</Project>

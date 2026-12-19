@@ -1,0 +1,16 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:SeekAndDecode.App.ViewModels"
+             x:Class="SeekAndDecode.App.Views.NoticeLine"
+             x:DataType="vm:TimedNotice"
+             IsVisible="{Binding IsVisible}">
+  <!-- A short message inside a page or dialog: coloured by kind, with the seconds left (spec/20 "Messages") -->
+  <DockPanel>
+    <!-- An error has no timeout: Close is the way to remove it -->
+    <Button x:Name="LineCloseButton" DockPanel.Dock="Right" Content="Close" Focusable="False" Padding="10,2" Margin="8,0,0,0" VerticalAlignment="Center"
+            Command="{Binding CloseCommand}" IsVisible="{Binding IsError}" />
+    <TextBlock DockPanel.Dock="Right" Classes="muted" Margin="8,0,0,0" VerticalAlignment="Center" Text="{Binding CountdownText}" />
+    <TextBlock x:Name="LineText" Classes="noticeText" Classes.success="{Binding IsSuccess}" Classes.warning="{Binding IsWarning}" Classes.error="{Binding IsError}"
+               Text="{Binding Text}" TextWrapping="Wrap" VerticalAlignment="Center" />
+  </DockPanel>
+</UserControl>

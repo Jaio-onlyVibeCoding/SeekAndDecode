@@ -1,0 +1,346 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:SeekAndDecode.App.ViewModels"
+             xmlns:views="using:SeekAndDecode.App.Views"
+             xmlns:core="using:SeekAndDecode.Core.Ltc"
+             xmlns:ltc="using:SeekAndDecode.Infrastructure.Ltc"
+             x:Class="SeekAndDecode.App.Views.TimecoderPageView"
+             x:DataType="vm:TimecoderPageViewModel">
+  <UserControl.Styles>
+    <!-- Render Queue closed: its top line is the theme colour (decision R5-2), as on the Files page -->
+    <Style Selector="Border#ConversionHeader">
+      <Setter Property="BorderBrush" Value="{StaticResource SadPanelBorderBrush}" />
+      <Setter Property="BorderThickness" Value="0,1,0,0" />
+    </Style>
+    <Style Selector="Border#ConversionHeader.queueClosed">
+      <Setter Property="BorderBrush" Value="{StaticResource SadAccentBrush}" />
+      <Setter Property="BorderThickness" Value="0,2,0,0" />
+    </Style>
+    <!-- An invalid field says why, in red under it and in its tooltip (spec/58) -->
+    <Style Selector="TextBlock.fieldError">
+      <Setter Property="Foreground" Value="{StaticResource SadErrorBrush}" />
+      <Setter Property="TextWrapping" Value="Wrap" />
+      <Setter Property="Margin" Value="0,2,0,0" />
+    </Style>
+    <Style Selector="TextBlock.fieldWarning">
+      <Setter Property="Foreground" Value="{StaticResource SadWarningBrush}" />
+      <Setter Property="TextWrapping" Value="Wrap" />
+      <Setter Property="Margin" Value="0,2,0,0" />
+    </Style>
+    <Style Selector="TextBox.invalid">
+      <Setter Property="BorderBrush" Value="{StaticResource SadErrorBrush}" />
+    </Style>
+    <Style Selector="Grid.form > TextBlock.label">
+      <Setter Property="VerticalAlignment" Value="Top" />
+      <Setter Property="Margin" Value="0,4,12,0" />
+    </Style>
+    <Style Selector="Grid.form > RadioButton">
+      <Setter Property="MinHeight" Value="0" />
+      <Setter Property="VerticalAlignment" Value="Top" />
+      <Setter Property="Margin" Value="0,0,12,0" />
+    </Style>
+    <Style Selector="TextBox.timecode">
+      <Setter Property="Width" Value="120" />
+      <Setter Property="VerticalAlignment" Value="Top" />
+      <Setter Property="HorizontalAlignment" Value="Left" />
+      <Setter Property="FontFamily" Value="Consolas, Cascadia Mono, monospace" />
+    </Style>
+  </UserControl.Styles>
+
+  <Panel>
+    <DockPanel x:Name="Root">
+      <!-- The Render Queue panel, shared with the Files page (spec/20): same show/hide and height; here the queue only (spec/58) -->
+      <StackPanel DockPanel.Dock="Bottom">
+        <Border x:Name="SplitterHandle" Height="5" Background="{StaticResource SadAccentBrush}" Cursor="SizeNorthSouth"
+                IsVisible="{Binding Queue.IsConversionPanelExpanded}" ToolTip.Tip="Drag to resize the Render Queue panel" />
+        <Border x:Name="ConversionBody" Background="{StaticResource SadPanelBrush}" Height="{Binding Queue.ConversionPanelHeight}"
+                IsVisible="{Binding Queue.IsConversionPanelExpanded}">
+          <views:RenderQueueCard x:Name="TimecoderQueueCard" Margin="8" TextElement.FontSize="12" DataContext="{Binding Queue.RenderQueue}"
+                                 EmptyText="{x:Static vm:TimecoderPageViewModel.EmptyQueueText}"
+                                 IsVisible="{Binding $self.DataContext, Converter={x:Static ObjectConverters.IsNotNull}}" />
+        </Border>
+        <Border x:Name="ConversionHeader" Background="{StaticResource SadPanelBrush}" Classes.queueClosed="{Binding !Queue.IsConversionPanelExpanded}"
+                Padding="8,0,12,0" Height="32">
+          <DockPanel>
+            <Button x:Name="TimecoderQueueToggleButton" DockPanel.Dock="Left" Width="32" Height="24" Padding="0" HorizontalContentAlignment="Center" VerticalContentAlignment="Center"
+                    VerticalAlignment="Center" Command="{Binding Queue.ToggleConversionPanelCommand}" ToolTip.Tip="{Binding Queue.ConversionToggleTip}"
+                    AutomationProperties.Name="Expand or collapse the Render Queue panel">
+              <Panel>
+                <views:IconPath Classes="icon" Width="14" Height="7" Data="{x:Static vm:SidebarIcons.ChevronUp}" Stroke="{Binding $parent[Button].Foreground}" IsVisible="{Binding !Queue.IsConversionPanelExpanded}" />
+                <views:IconPath Classes="icon" Width="14" Height="7" Data="{x:Static vm:SidebarIcons.ChevronDown}" Stroke="{Binding $parent[Button].Foreground}" IsVisible="{Binding Queue.IsConversionPanelExpanded}" />
+              </Panel>
+            </Button>
+            <TextBlock DockPanel.Dock="Left" Text="Render Queue" FontWeight="SemiBold" VerticalAlignment="Center" Margin="8,0,16,0" />
+            <ProgressBar DockPanel.Dock="Left" Value="{Binding Queue.ConversionPercent}" Minimum="0" Maximum="100" Width="160" Height="6" MinWidth="0"
+                         VerticalAlignment="Center" Margin="0,0,12,0" IsVisible="{Binding Queue.ShowConversionProgress}" ToolTip.Tip="Progress of all the jobs of this run" />
+            <TextBlock x:Name="TimecoderQueueSummary" Text="{Binding Queue.ConversionSummary}" Classes="muted" VerticalAlignment="Center" />
+          </DockPanel>
+        </Border>
+      </StackPanel>
+
+      <!-- Title; Generate and Read are sidebar sub-items, the page has no tab strip (decision M5d2-4) -->
+      <StackPanel DockPanel.Dock="Top" Margin="24,20,24,6" Spacing="2">
+        <TextBlock x:Name="TimecoderTitle" Classes="h1" Text="Timecoder" />
+        <TextBlock Classes="muted" TextWrapping="Wrap" Text="{Binding ToolDescription}" />
+      </StackPanel>
+      <Panel x:Name="TimecoderTools" Margin="16,0,0,0">
+        <Panel x:Name="GenerateTool" IsVisible="{Binding IsGenerate}">
+      <!-- The fields (spec/58, decision M5d-6): one card, labels left, fields right -->
+      <ScrollViewer HorizontalScrollBarVisibility="Disabled">
+        <StackPanel Margin="8,12,24,20" Spacing="12" Width="640" HorizontalAlignment="Left">
+          <Border Classes="card" Padding="16">
+            <StackPanel Spacing="10">
+              <Grid Classes="form" ColumnDefinitions="110,*" RowDefinitions="Auto,Auto,Auto,Auto,Auto,Auto" RowSpacing="10">
+                <TextBlock Classes="label" Text="Frame rate" />
+                <ComboBox x:Name="FrameRateBox" Grid.Column="1" Width="140" ItemsSource="{x:Static vm:TimecoderPageViewModel.FrameRates}" SelectedItem="{Binding SelectedRate}"
+                          DisplayMemberBinding="{Binding Label, x:DataType=core:LtcRateInfo}" AutomationProperties.Name="Frame rate"
+                          ToolTip.Tip="23.976 counts 24 frames a second; the 29.97 rates count 30; DF skips frame numbers to follow the clock" />
+
+                <TextBlock Grid.Row="1" Classes="label" Text="Start" />
+                <StackPanel Grid.Row="1" Grid.Column="1">
+                  <TextBox x:Name="StartBox" Classes="timecode" Text="{Binding StartText}" Classes.invalid="{Binding StartError, Converter={x:Static ObjectConverters.IsNotNull}}"
+                           ToolTip.Tip="{Binding StartError, FallbackValue='hh:mm:ss:ff, or digits: 1000000 = 01:00:00:00'}" AutomationProperties.Name="Start timecode" />
+                  <TextBlock x:Name="StartErrorText" Classes="fieldError" Text="{Binding StartError}" IsVisible="{Binding StartError, Converter={x:Static ObjectConverters.IsNotNull}}" />
+                </StackPanel>
+
+                <RadioButton x:Name="DurationModeRadio" Grid.Row="2" GroupName="TimecoderLength" Content="Duration" IsChecked="{Binding IsDurationMode}"
+                             ToolTip.Tip="Give the length as a duration; the end is computed" />
+                <Panel Grid.Row="2" Grid.Column="1" Margin="0,5,0,0">
+                  <TextBox x:Name="DurationBox" Classes="timecode" Text="{Binding DurationText}" IsVisible="{Binding IsDurationMode}"
+                           Classes.invalid="{Binding LengthError, Converter={x:Static ObjectConverters.IsNotNull}}"
+                           ToolTip.Tip="{Binding LengthError, FallbackValue='The length, hh:mm:ss:ff (1 frame to 24:00:00:00)'}" AutomationProperties.Name="Duration" />
+                  <TextBox x:Name="ComputedDurationBox" Classes="timecode" Text="{Binding ComputedDuration, Mode=OneWay}" IsReadOnly="True" IsVisible="{Binding IsEndMode}" Opacity="0.7"
+                           ToolTip.Tip="Computed from the end: choose Duration to type it" AutomationProperties.Name="Computed duration" />
+                </Panel>
+
+                <RadioButton x:Name="EndModeRadio" Grid.Row="3" GroupName="TimecoderLength" Content="End" IsChecked="{Binding IsEndMode}"
+                             ToolTip.Tip="Give the last frame included; the duration is computed" />
+                <StackPanel Grid.Row="3" Grid.Column="1">
+                  <Panel HorizontalAlignment="Left" Margin="0,5,0,0">
+                    <TextBox x:Name="EndBox" Classes="timecode" Text="{Binding EndText}" IsVisible="{Binding IsEndMode}"
+                             Classes.invalid="{Binding LengthError, Converter={x:Static ObjectConverters.IsNotNull}}"
+                             ToolTip.Tip="{Binding LengthError, FallbackValue='The last frame included, hh:mm:ss:ff'}" AutomationProperties.Name="End timecode" />
+                    <TextBox x:Name="ComputedEndBox" Classes="timecode" Text="{Binding ComputedEnd, Mode=OneWay}" IsReadOnly="True" IsVisible="{Binding IsDurationMode}" Opacity="0.7"
+                             ToolTip.Tip="The last frame included, computed from the duration: choose End to type it" AutomationProperties.Name="Computed end" />
+                  </Panel>
+                  <TextBlock x:Name="LengthErrorText" Classes="fieldError" Text="{Binding LengthError}" IsVisible="{Binding LengthError, Converter={x:Static ObjectConverters.IsNotNull}}" />
+                </StackPanel>
+
+                <TextBlock Grid.Row="4" Classes="label" Text="Output folder" />
+                <StackPanel Grid.Row="4" Grid.Column="1">
+                  <DockPanel>
+                    <Button x:Name="TimecoderBrowseButton" DockPanel.Dock="Right" Margin="6,0,0,0" Content="Browse..." Command="{Binding BrowseFolderCommand}" ToolTip.Tip="Choose the output folder" />
+                    <TextBox x:Name="OutputFolderBox" Text="{Binding OutputFolder}" PlaceholderText="Choose an output folder" AutomationProperties.Name="Output folder"
+                             Classes.invalid="{Binding FolderError, Converter={x:Static ObjectConverters.IsNotNull}}" ToolTip.Tip="{Binding FolderError}" />
+                  </DockPanel>
+                  <TextBlock x:Name="FolderErrorText" Classes="fieldError" Text="{Binding FolderError}" IsVisible="{Binding FolderError, Converter={x:Static ObjectConverters.IsNotNull}}" />
+                </StackPanel>
+
+                <TextBlock Grid.Row="5" Classes="label" Text="File name" />
+                <StackPanel Grid.Row="5" Grid.Column="1">
+                  <DockPanel>
+                    <Button x:Name="ResetNameButton" DockPanel.Dock="Right" Margin="6,0,0,0" Content="Reset name" Command="{Binding ResetNameCommand}" IsVisible="{Binding IsNameEdited}"
+                            ToolTip.Tip="Use the proposed name again" />
+                    <TextBox x:Name="FileNameBox" Text="{Binding FileName}" AutomationProperties.Name="File name"
+                             Classes.invalid="{Binding NameError, Converter={x:Static ObjectConverters.IsNotNull}}"
+                             ToolTip.Tip="{Binding NameError, FallbackValue='Proposed from the values until you type your own; .wav is always added'}" />
+                  </DockPanel>
+                  <TextBlock x:Name="NameErrorText" Classes="fieldError" Text="{Binding NameError}" IsVisible="{Binding NameError, Converter={x:Static ObjectConverters.IsNotNull}}" />
+                  <TextBlock x:Name="MoreFilesText" Classes="muted" Text="{Binding MoreFilesText}" TextWrapping="Wrap" Margin="0,2,0,0"
+                             IsVisible="{Binding MoreFilesText, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                </StackPanel>
+              </Grid>
+
+              <!-- Batch (decision M5d-7): counts only while open -->
+              <Expander x:Name="BatchExpander" Header="{Binding BatchTitle}" IsExpanded="{Binding IsBatchOpen}" HorizontalAlignment="Stretch">
+                <Grid Classes="form" ColumnDefinitions="94,*" RowDefinitions="Auto,Auto,Auto" RowSpacing="10">
+                  <TextBlock Classes="label" Text="Files" />
+                  <StackPanel Grid.Column="1">
+                    <NumericUpDown x:Name="BatchFilesBox" Value="{Binding BatchFiles}" Minimum="1" Maximum="{x:Static vm:TimecoderPageViewModel.MaxBatchFiles}" Increment="1" FormatString="0"
+                                   Width="120" HorizontalAlignment="Left" AutomationProperties.Name="Batch files" ToolTip.Tip="How many files, 1 to 100" />
+                    <TextBlock Classes="fieldError" Text="{Binding BatchFilesError}" IsVisible="{Binding BatchFilesError, Converter={x:Static ObjectConverters.IsNotNull}}" />
+                  </StackPanel>
+                  <TextBlock Grid.Row="1" Classes="label" Text="Offset" />
+                  <StackPanel Grid.Row="1" Grid.Column="1">
+                    <TextBox x:Name="BatchOffsetBox" Classes="timecode" Text="{Binding BatchOffsetText}" AutomationProperties.Name="Batch offset"
+                             Classes.invalid="{Binding BatchOffsetError, Converter={x:Static ObjectConverters.IsNotNull}}"
+                             ToolTip.Tip="{Binding BatchOffsetError, FallbackValue='From the start of one file to the start of the next'}" />
+                    <TextBlock x:Name="BatchOffsetErrorText" Classes="fieldError" Text="{Binding BatchOffsetError}" IsVisible="{Binding BatchOffsetError, Converter={x:Static ObjectConverters.IsNotNull}}" />
+                    <TextBlock x:Name="BatchWarningText" Classes="fieldWarning" Text="{Binding BatchWarning}" IsVisible="{Binding BatchWarning, Converter={x:Static ObjectConverters.IsNotNull}}" />
+                  </StackPanel>
+                  <TextBlock Grid.Row="2" Grid.ColumnSpan="2" Classes="muted" TextWrapping="Wrap"
+                             Text="Each file starts one offset after the start of the previous one. Closed, this makes one file." />
+                </Grid>
+              </Expander>
+
+              <!-- Advanced (spec/58): standard broadcast values, closed at start -->
+              <Expander x:Name="AdvancedExpander" Header="Advanced" IsExpanded="{Binding IsAdvancedOpen}" HorizontalAlignment="Stretch">
+                <Grid Classes="form" ColumnDefinitions="94,*" RowDefinitions="Auto,Auto,Auto,Auto,Auto" RowSpacing="10">
+                  <TextBlock Classes="label" Text="Sample rate" />
+                  <ComboBox x:Name="SampleRateBox" Grid.Column="1" Width="120" ItemsSource="{x:Static vm:TimecoderPageViewModel.SampleRates}" SelectedItem="{Binding SelectedSampleRate}"
+                            AutomationProperties.Name="Sample rate" />
+                  <TextBlock Grid.Row="1" Classes="label" Text="Bit depth" />
+                  <ComboBox x:Name="BitDepthBox" Grid.Row="1" Grid.Column="1" Width="120" ItemsSource="{x:Static vm:TimecoderPageViewModel.BitDepths}" SelectedItem="{Binding SelectedBitDepth}"
+                            AutomationProperties.Name="Bit depth" />
+                  <TextBlock Grid.Row="2" Classes="label" Text="Channels" />
+                  <ComboBox x:Name="ChannelsBox" Grid.Row="2" Grid.Column="1" Width="120" ItemsSource="{x:Static vm:TimecoderPageViewModel.ChannelChoices}" SelectedItem="{Binding SelectedChannels}"
+                            AutomationProperties.Name="Channels" ToolTip.Tip="Stereo: the same signal on both channels" />
+                  <TextBlock Grid.Row="3" Classes="label" Text="Level" />
+                  <StackPanel Grid.Row="3" Grid.Column="1">
+                    <StackPanel Orientation="Horizontal" Spacing="6">
+                      <NumericUpDown x:Name="LevelBox" Value="{Binding Level}" Minimum="{x:Static vm:TimecoderPageViewModel.MinLevel}" Maximum="{x:Static vm:TimecoderPageViewModel.MaxLevel}"
+                                     Increment="1" FormatString="0" Width="120" AutomationProperties.Name="Level" ToolTip.Tip="Peak level, -24 to -6 dBFS" />
+                      <TextBlock Text="dBFS" Classes="muted" VerticalAlignment="Center" />
+                    </StackPanel>
+                    <TextBlock Classes="fieldError" Text="{Binding LevelError}" IsVisible="{Binding LevelError, Converter={x:Static ObjectConverters.IsNotNull}}" />
+                  </StackPanel>
+                  <TextBlock Grid.Row="4" Classes="label" Text="User bits" />
+                  <StackPanel Grid.Row="4" Grid.Column="1">
+                    <TextBox x:Name="UserBitsBox" Classes="timecode" Text="{Binding UserBitsText}" MaxLength="8" AutomationProperties.Name="User bits"
+                             Classes.invalid="{Binding UserBitsError, Converter={x:Static ObjectConverters.IsNotNull}}"
+                             ToolTip.Tip="{Binding UserBitsError, FallbackValue='8 hex digits; the last one is binary group 1'}" />
+                    <TextBlock x:Name="UserBitsErrorText" Classes="fieldError" Text="{Binding UserBitsError}" IsVisible="{Binding UserBitsError, Converter={x:Static ObjectConverters.IsNotNull}}" />
+                  </StackPanel>
+                </Grid>
+              </Expander>
+
+              <DockPanel Margin="0,4,0,0">
+                <Button x:Name="TimecoderAddButton" DockPanel.Dock="Right" Classes="accent" Content="{Binding AddText}" Command="{Binding AddToQueueCommand}" IsEnabled="{Binding CanAddToQueue}"
+                        ToolTip.ShowOnDisabled="True" ToolTip.Tip="{Binding AddTip}" Margin="12,0,0,0" VerticalAlignment="Top" />
+                <TextBlock x:Name="TimecoderSummaryText" Classes="muted" Text="{Binding Summary}" TextWrapping="Wrap" VerticalAlignment="Center" />
+              </DockPanel>
+            </StackPanel>
+          </Border>
+        </StackPanel>
+      </ScrollViewer>
+        </Panel>
+
+        <!-- Read (spec/58 "Read tab", decisions M5d2-1, M5d2-2): one file, its audio and channel, the whole file read off the UI thread -->
+        <Panel x:Name="ReadTool" IsVisible="{Binding IsRead}">
+          <ScrollViewer HorizontalScrollBarVisibility="Disabled" DataContext="{Binding Read}" x:DataType="vm:TimecodeReadViewModel">
+            <StackPanel Margin="8,12,24,20" Spacing="12" Width="760" HorizontalAlignment="Left">
+              <Border x:Name="ReadDropZone" Classes="card" Padding="16" DragDrop.AllowDrop="True">
+                <StackPanel Spacing="10">
+                  <Grid Classes="form" ColumnDefinitions="110,*" RowDefinitions="Auto,Auto,Auto" RowSpacing="10">
+                    <TextBlock Classes="label" Text="File" />
+                    <StackPanel Grid.Column="1" Spacing="2">
+                      <DockPanel>
+                        <Button x:Name="ReadBrowseButton" DockPanel.Dock="Right" Margin="6,0,0,0" Content="Browse..." Command="{Binding BrowseCommand}" IsEnabled="{Binding !IsReading}"
+                                ToolTip.Tip="Choose a video or audio file" />
+                        <TextBox x:Name="ReadFileBox" Text="{Binding FilePath, Mode=OneWay}" IsReadOnly="True" PlaceholderText="No file" AutomationProperties.Name="File to read"
+                                 ToolTip.Tip="{Binding FilePath}" />
+                      </DockPanel>
+                      <TextBlock x:Name="ReadFileDetails" Classes="muted" Text="{Binding FileDetails}" TextWrapping="Wrap"
+                                 IsVisible="{Binding FileError, Converter={x:Static ObjectConverters.IsNull}}" />
+                      <TextBlock x:Name="ReadFileError" Classes="fieldError" Text="{Binding FileError}" IsVisible="{Binding FileError, Converter={x:Static ObjectConverters.IsNotNull}}" />
+                    </StackPanel>
+
+                    <TextBlock Grid.Row="1" Classes="label" Text="Audio" IsVisible="{Binding SelectedTrack, Converter={x:Static ObjectConverters.IsNotNull}}" />
+                    <Panel Grid.Row="1" Grid.Column="1" IsVisible="{Binding SelectedTrack, Converter={x:Static ObjectConverters.IsNotNull}}">
+                      <ComboBox x:Name="ReadTrackBox" ItemsSource="{Binding Tracks}" SelectedItem="{Binding SelectedTrack}" MinWidth="220" IsVisible="{Binding HasSeveralTracks}"
+                                IsEnabled="{Binding !IsReading}" DisplayMemberBinding="{Binding Label, x:DataType=ltc:LtcAudioTrack}" AutomationProperties.Name="Audio track"
+                                ToolTip.Tip="The audio track to read" />
+                      <TextBlock x:Name="ReadTrackText" Text="{Binding SelectedTrack.Label, FallbackValue=''}" IsVisible="{Binding !HasSeveralTracks}" VerticalAlignment="Center" Margin="0,4,0,0" />
+                    </Panel>
+
+                    <TextBlock Grid.Row="2" Classes="label" Text="Channel" IsVisible="{Binding SelectedTrack, Converter={x:Static ObjectConverters.IsNotNull}}" />
+                    <Panel Grid.Row="2" Grid.Column="1" IsVisible="{Binding SelectedTrack, Converter={x:Static ObjectConverters.IsNotNull}}">
+                      <StackPanel Orientation="Horizontal" Spacing="16" IsVisible="{Binding IsStereo}" IsEnabled="{Binding !IsReading}">
+                        <RadioButton x:Name="ReadLeftRadio" GroupName="ReadChannel" Content="Left" IsChecked="{Binding IsLeft}" ToolTip.Tip="Channel 1" />
+                        <RadioButton x:Name="ReadRightRadio" GroupName="ReadChannel" Content="Right" IsChecked="{Binding IsRight}" ToolTip.Tip="Channel 2" />
+                        <RadioButton x:Name="ReadMixRadio" GroupName="ReadChannel" Content="L+R mix" IsChecked="{Binding IsMix}" ToolTip.Tip="Channels 1 and 2 summed" />
+                      </StackPanel>
+                      <TextBlock Text="Mono" IsVisible="{Binding IsMono}" VerticalAlignment="Center" Margin="0,4,0,0" />
+                    </Panel>
+                  </Grid>
+
+                  <DockPanel>
+                    <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Spacing="6" VerticalAlignment="Top">
+                      <Button x:Name="ReadCancelButton" Content="Cancel" Command="{Binding CancelCommand}" IsVisible="{Binding IsBusy}" ToolTip.Tip="Stop reading" />
+                      <Button x:Name="ReadButton" Classes="accent" Content="Read" Command="{Binding ReadCommand}" IsEnabled="{Binding CanRead}" ToolTip.ShowOnDisabled="True"
+                              ToolTip.Tip="Read the whole file: start of the file, every timecode, jumps and gaps" />
+                    </StackPanel>
+                    <StackPanel Spacing="4" VerticalAlignment="Center" Margin="0,0,12,0">
+                      <ProgressBar x:Name="ReadProgress" Minimum="0" Maximum="100" Value="{Binding Percent}" IsIndeterminate="{Binding IsProbing}" Height="4" MinWidth="0"
+                                   IsVisible="{Binding IsBusy}" />
+                      <TextBlock x:Name="ReadStatusText" Classes="muted" Text="{Binding Status}" TextWrapping="Wrap"
+                                 IsVisible="{Binding Status, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                    </StackPanel>
+                  </DockPanel>
+                </StackPanel>
+              </Border>
+
+              <Border x:Name="ReadResultCard" Classes="card" Padding="16" IsVisible="{Binding HasResult}">
+                <StackPanel Spacing="10">
+                  <TextBlock x:Name="ReadNotFoundText" Classes="fieldWarning" Text="{Binding NotFoundText}" IsVisible="{Binding !IsFound}" />
+                  <Grid Classes="form" ColumnDefinitions="140,*" RowDefinitions="Auto,Auto,Auto,Auto,Auto,Auto,Auto,Auto" RowSpacing="6" IsVisible="{Binding IsFound}">
+                    <TextBlock Classes="label" Text="Start of file" FontWeight="SemiBold" />
+                    <SelectableTextBlock x:Name="ReadStartText" Grid.Column="1" Text="{Binding StartText}" FontWeight="SemiBold" FontSize="15"
+                                         FontFamily="Consolas, Cascadia Mono, monospace" ToolTip.Tip="The timecode at the very first sample of the file, and how far into that frame it lies" />
+                    <TextBlock Grid.Row="1" Classes="label" Text="First timecode" />
+                    <SelectableTextBlock x:Name="ReadFirstText" Grid.Row="1" Grid.Column="1" Text="{Binding FirstText}" />
+                    <TextBlock Grid.Row="2" Classes="label" Text="Last timecode" />
+                    <SelectableTextBlock x:Name="ReadLastText" Grid.Row="2" Grid.Column="1" Text="{Binding LastText}" />
+                    <TextBlock Grid.Row="3" Classes="label" Text="Frame rate" />
+                    <SelectableTextBlock x:Name="ReadRateText" Grid.Row="3" Grid.Column="1" Text="{Binding RateText}" />
+                    <TextBlock Grid.Row="4" Classes="label" Text="Drop frame" />
+                    <TextBlock Grid.Row="4" Grid.Column="1" Text="{Binding DropFrameText}" />
+                    <TextBlock Grid.Row="5" Classes="label" Text="User bits" />
+                    <SelectableTextBlock x:Name="ReadUserBitsText" Grid.Row="5" Grid.Column="1" Text="{Binding UserBitsText}" FontFamily="Consolas, Cascadia Mono, monospace" />
+                    <TextBlock Grid.Row="6" Classes="label" Text="Level" />
+                    <TextBlock Grid.Row="6" Grid.Column="1" Text="{Binding LevelText}" />
+                    <TextBlock Grid.Row="7" Classes="label" Text="Declared timecode" />
+                    <SelectableTextBlock x:Name="ReadDeclaredText" Grid.Row="7" Grid.Column="1" Text="{Binding DeclaredText}" TextWrapping="Wrap"
+                                         ToolTip.Tip="What the file's metadata says (bext time reference or timecode tag), and how far it is from the start read in the LTC" />
+                  </Grid>
+                  <DockPanel>
+                    <Button x:Name="CopyReportButton" DockPanel.Dock="Right" Content="Copy report" Click="OnCopyReportClick" ToolTip.Tip="Copy the whole result as text" />
+                    <TextBlock x:Name="CopyStatusText" Classes="muted" Text="{Binding CopyStatus}" VerticalAlignment="Center" />
+                  </DockPanel>
+                </StackPanel>
+              </Border>
+
+              <Border x:Name="ReadSegmentsCard" Classes="card" Padding="16" IsVisible="{Binding IsFound}">
+                <StackPanel Spacing="6">
+                  <TextBlock x:Name="ReadSegmentsTitle" Classes="h2" Text="{Binding SegmentsTitle}" />
+                  <Grid ColumnDefinitions="160,180,76,64,100,*" TextElement.FontSize="11">
+                    <TextBlock Text="Position" Classes="muted" />
+                    <TextBlock Grid.Column="1" Text="Timecode" Classes="muted" />
+                    <TextBlock Grid.Column="2" Text="Direction" Classes="muted" />
+                    <TextBlock Grid.Column="3" Text="Frames" Classes="muted" HorizontalAlignment="Right" Margin="0,0,8,0" />
+                    <TextBlock Grid.Column="4" Text="Ends with" Classes="muted" />
+                    <TextBlock Grid.Column="5" Text="Rate" Classes="muted" />
+                  </Grid>
+                  <ScrollViewer MaxHeight="320" HorizontalScrollBarVisibility="Disabled">
+                    <ItemsControl x:Name="ReadSegmentsList" ItemsSource="{Binding Segments}">
+                      <ItemsControl.ItemsPanel>
+                        <ItemsPanelTemplate>
+                          <VirtualizingStackPanel />
+                        </ItemsPanelTemplate>
+                      </ItemsControl.ItemsPanel>
+                      <ItemsControl.ItemTemplate>
+                        <DataTemplate x:DataType="vm:LtcSegmentRow">
+                          <Grid ColumnDefinitions="160,180,76,64,100,*" TextElement.FontSize="11" Margin="0,2">
+                            <TextBlock Text="{Binding Position}" />
+                            <TextBlock Grid.Column="1" Text="{Binding Timecodes}" FontFamily="Consolas, Cascadia Mono, monospace" />
+                            <TextBlock Grid.Column="2" Text="{Binding Direction}" Classes.fieldWarning="{Binding IsBackward}" />
+                            <TextBlock Grid.Column="3" Text="{Binding Frames}" HorizontalAlignment="Right" Margin="0,0,8,0" />
+                            <TextBlock Grid.Column="4" Text="{Binding End}" />
+                            <TextBlock Grid.Column="5" Text="{Binding Rate}" TextWrapping="Wrap" />
+                          </Grid>
+                        </DataTemplate>
+                      </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                  </ScrollViewer>
+                  <TextBlock Classes="muted" Text="{Binding MoreSegmentsText}" IsVisible="{Binding MoreSegmentsText, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                </StackPanel>
+              </Border>
+            </StackPanel>
+          </ScrollViewer>
+        </Panel>
+      </Panel>
+    </DockPanel>
+
+    <views:RenderQueueConflictDialog DataContext="{Binding Queue.RenderQueue}" />
+  </Panel>
+</UserControl>

@@ -1,0 +1,55 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Avalonia UI (MVVM). No business logic in views or code-behind (spec/10). -->
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <RootNamespace>SeekAndDecode.App</RootNamespace>
+    <AssemblyName>SeekAndDecode</AssemblyName>
+    <AvaloniaUseCompiledBindingsByDefault>true</AvaloniaUseCompiledBindingsByDefault>
+    <RuntimeIdentifiers>win-x64</RuntimeIdentifiers>
+    <ApplicationManifest>app.manifest</ApplicationManifest>
+    <!-- The one source of the version (decision R1-4, V-1): SemVer; 1.0.0 is the first release (decision M6-4), before it 0.y.z with y = last closed milestone.
+         It reaches About, the exe properties (FileVersion 1.0.0.0, ProductVersion 1.0.0) and the package name. -->
+    <Version>1.0.0</Version>
+    <IncludeSourceRevisionInInformationalVersion>false</IncludeSourceRevisionInInformationalVersion>
+    <AssemblyTitle>Seek and Decode</AssemblyTitle>
+    <Description>Seek and Decode: portable media inspector and converter for Windows 10/11</Description>
+    <Copyright>Copyright (C) 2026 Jacopo Tavianucci. GPL version 3.</Copyright>
+    <!-- App icon "SeD" (decision V-2), drawn by scripts/make-icon.ps1: the exe in Explorer and every window -->
+    <ApplicationIcon>Assets\SeD.ico</ApplicationIcon>
+    <!-- Single-file publish (spec/10): the user manages ONE file only -->
+    <EnableCompressionInSingleFile>true</EnableCompressionInSingleFile>
+    <PublishDocumentationFile>false</PublishDocumentationFile>
+    <PublishReferencesDocumentationFiles>false</PublishReferencesDocumentationFiles>
+  </PropertyGroup>
+  <!-- Native packages (SkiaSharp, HarfBuzzSharp) ship .pdb files that would land next to the exe -->
+  <Target Name="ExcludeSymbolsFromPublish" AfterTargets="ComputeResolvedFilesToPublishList">
+    <ItemGroup>
+      <ResolvedFileToPublish Remove="@(ResolvedFileToPublish)" Condition="'%(Extension)' == '.pdb' or '%(Extension)' == '.xml'" />
+    </ItemGroup>
+  </Target>
+  <!-- Manifest of the embedded ffmpeg package (written by scripts/build.ps1); the archive itself lives in SeekAndDecode.Payload -->
+  <ItemGroup Condition="'$(SadToolPayloadDir)' != ''">
+    <EmbeddedResource Include="$(SadToolPayloadDir)\manifest.json" LogicalName="SeekAndDecode.Tools.manifest.json" />
+  </ItemGroup>
+  <!-- Licenses of what is inside the exe, shown in About (written by scripts/make-third-party-notices.ps1) -->
+  <ItemGroup>
+    <EmbeddedResource Include="..\..\THIRD-PARTY-NOTICES.txt" LogicalName="SeekAndDecode.ThirdPartyNotices.txt" />
+    <EmbeddedResource Include="..\..\LICENSE" LogicalName="SeekAndDecode.License.txt" />
+    <AvaloniaResource Include="Assets\SeD.ico" />
+  </ItemGroup>
+  <ItemGroup>
+    <InternalsVisibleTo Include="SeekAndDecode.UI.Tests" />
+  </ItemGroup>
+  <ItemGroup>
+    <PackageReference Include="Avalonia" />
+    <PackageReference Include="Avalonia.Desktop" />
+    <PackageReference Include="Avalonia.Themes.Fluent" />
+    <PackageReference Include="CommunityToolkit.Mvvm" />
+    <PackageReference Include="Microsoft.Extensions.DependencyInjection" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\SeekAndDecode.Core\SeekAndDecode.Core.csproj" />
+    <ProjectReference Include="..\SeekAndDecode.Infrastructure\SeekAndDecode.Infrastructure.csproj" />
+    <ProjectReference Include="..\SeekAndDecode.Payload\SeekAndDecode.Payload.csproj" />
+  </ItemGroup>
+</Project>

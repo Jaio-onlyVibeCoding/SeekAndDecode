@@ -1,0 +1,54 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:SeekAndDecode.App.ViewModels"
+             xmlns:views="using:SeekAndDecode.App.Views"
+             x:Class="SeekAndDecode.App.Views.MinigamePanelView"
+             x:DataType="vm:MinigamePanelViewModel">
+  <!-- The minigame panel (spec/90, decision M6-8): the picture the game process draws, scaled up by whole numbers so its pixels stay square.
+       It takes the keys while it has the focus; Esc gives the focus back to the file list. -->
+  <Border Background="{StaticResource SadWindowBrush}" BorderBrush="{StaticResource SadPanelBorderBrush}" BorderThickness="1,0,0,0">
+    <DockPanel>
+      <DockPanel DockPanel.Dock="Top" Margin="12,8,6,4">
+        <Button x:Name="MinigameCloseButton" DockPanel.Dock="Right" Command="{Binding CloseCommand}" Padding="6,4" Background="Transparent"
+                ToolTip.Tip="Close the minigame (Ctrl+7)" AutomationProperties.Name="Close the minigame">
+          <views:IconPath Classes="icon" Data="M6,6 L18,18 M18,6 L6,18" Stroke="{StaticResource SadMutedTextBrush}" Width="14" Height="14" />
+        </Button>
+        <TextBlock Text="Minigame" FontWeight="SemiBold" VerticalAlignment="Center" />
+      </DockPanel>
+      <Panel>
+        <!-- Focusable so it gets the keys; the picture is centred -->
+        <Border x:Name="MinigameSurface" Focusable="True" Background="Transparent" ClipToBounds="True" Classes.noted="{Binding IsNoteVisible}">
+          <Border.Styles>
+            <Style Selector="Border#MinigameSurface.noted">
+              <Setter Property="Effect">
+                <BlurEffect Radius="8" />
+              </Setter>
+            </Style>
+          </Border.Styles>
+          <Image x:Name="MinigameImage" Source="{Binding Frame}" Stretch="Fill" HorizontalAlignment="Center" VerticalAlignment="Top"
+                 RenderOptions.BitmapInterpolationMode="None" Cursor="Hand" Margin="0,4,0,0" />
+        </Border>
+        <StackPanel x:Name="MinigameStarting" IsVisible="{Binding IsStarting}" Spacing="8" Margin="16" VerticalAlignment="Center">
+          <ProgressBar IsIndeterminate="True" Width="160" HorizontalAlignment="Center" />
+          <TextBlock Text="Starting the minigame..." HorizontalAlignment="Center" />
+        </StackPanel>
+        <!-- The first time the panel opens: a note over the whole game, blurred and darkened behind it, until OK -->
+        <Border x:Name="MinigameNote" IsVisible="{Binding IsNoteVisible}" Background="#B0000000">
+          <StackPanel Spacing="16" Margin="24" VerticalAlignment="Center" MaxWidth="320">
+            <TextBlock x:Name="MinigameNoteText" Text="{x:Static vm:MinigamePanelViewModel.Note}" TextWrapping="Wrap" TextAlignment="Center"
+                       Foreground="White" FontSize="15" />
+            <Button x:Name="MinigameNoteOkButton" Content="OK" Classes="accent" HorizontalAlignment="Center" MinWidth="80"
+                    Command="{Binding DismissNoteCommand}" />
+          </StackPanel>
+        </Border>
+        <Border x:Name="MinigameMessage" IsVisible="{Binding HasMessage}" Background="{StaticResource SadWindowBrush}">
+          <StackPanel Spacing="12" Margin="16" VerticalAlignment="Center">
+            <TextBlock x:Name="MinigameMessageText" Text="{Binding Message}" TextWrapping="Wrap" TextAlignment="Center" />
+            <Button x:Name="MinigameRestartButton" Content="Restart" Classes="accent" HorizontalAlignment="Center" Command="{Binding RestartCommand}"
+                    IsVisible="{Binding IsStopped}" />
+          </StackPanel>
+        </Border>
+      </Panel>
+    </DockPanel>
+  </Border>
+</UserControl>

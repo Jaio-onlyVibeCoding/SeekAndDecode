@@ -1,0 +1,112 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:SeekAndDecode.App.ViewModels"
+             xmlns:help="using:SeekAndDecode.Core.Help"
+             x:Class="SeekAndDecode.App.Views.GuidePageView"
+             x:DataType="vm:GuidePageViewModel">
+  <UserControl.Styles>
+    <Style Selector="Border.key">
+      <Setter Property="Background" Value="{StaticResource SadPanelBrush}" />
+      <Setter Property="BorderBrush" Value="{StaticResource SadPanelBorderBrush}" />
+      <Setter Property="BorderThickness" Value="1" />
+      <Setter Property="CornerRadius" Value="4" />
+      <Setter Property="Padding" Value="8,2" />
+    </Style>
+    <!-- The parts named under a chapter overview: plain text in the accent colour, underlined under the mouse -->
+    <Style Selector="Button.partLink">
+      <Setter Property="Background" Value="Transparent" />
+      <Setter Property="BorderThickness" Value="0" />
+      <Setter Property="Padding" Value="0,2" />
+      <Setter Property="Foreground" Value="{DynamicResource SadAccentBrush}" />
+      <Setter Property="Cursor" Value="Hand" />
+    </Style>
+    <Style Selector="Button.partLink:pointerover /template/ ContentPresenter">
+      <Setter Property="Background" Value="Transparent" />
+      <Setter Property="Foreground" Value="{DynamicResource SadAccentBrush}" />
+      <Setter Property="TextBlock.TextDecorations" Value="Underline" />
+    </Style>
+    <!-- A topic; Your files are safe stands out in a box of the accent colour (decision M6-7) -->
+    <Style Selector="Border.topic">
+      <Setter Property="Margin" Value="0,0,0,14" />
+    </Style>
+    <Style Selector="Border.topic.highlighted">
+      <Setter Property="BorderBrush" Value="{DynamicResource SadAccentBrush}" />
+      <Setter Property="BorderThickness" Value="3,1,1,1" />
+      <Setter Property="CornerRadius" Value="4" />
+      <Setter Property="Padding" Value="12,8" />
+      <Setter Property="Background" Value="{StaticResource SadPanelBrush}" />
+    </Style>
+    <Style Selector="Border.topic.highlighted TextBlock.muted">
+      <Setter Property="Foreground" Value="{StaticResource SadTextBrush}" />
+    </Style>
+    <Style Selector="TextBlock.chapter">
+      <Setter Property="FontWeight" Value="SemiBold" />
+      <Setter Property="Margin" Value="4,2" />
+      <Setter Property="FontSize" Value="13" />
+    </Style>
+    <Style Selector="TextBlock.part">
+      <Setter Property="Margin" Value="20,0,4,0" />
+      <Setter Property="FontSize" Value="12" />
+    </Style>
+  </UserControl.Styles>
+  <DockPanel Margin="32,24">
+    <!-- Title and search -->
+    <StackPanel DockPanel.Dock="Top" Spacing="10" Margin="0,0,0,16">
+      <TextBlock Classes="h1" Text="Guide" />
+      <StackPanel Orientation="Horizontal" Spacing="12">
+        <TextBox x:Name="GuideSearchBox" Width="360" Text="{Binding SearchText}" PlaceholderText="Search the guide (for example: rename, Ctrl+A, filter)"
+                 AutomationProperties.Name="Search the guide" />
+        <TextBlock x:Name="GuideResultText" Text="{Binding SearchResultText}" Classes="muted" VerticalAlignment="Center" />
+      </StackPanel>
+    </StackPanel>
+
+    <!-- Side menu: the chapters; the parts of the open chapter, indented under it (decision M6-7) -->
+    <Border DockPanel.Dock="Left" Width="250" Margin="0,0,24,0" BorderBrush="{StaticResource SadPanelBorderBrush}" BorderThickness="0,0,1,0">
+      <ListBox x:Name="GuideMenu" ItemsSource="{Binding MenuItems}" SelectedItem="{Binding SelectedItem}" Background="Transparent"
+               AutomationProperties.Name="Guide chapters">
+        <ListBox.ItemTemplate>
+          <DataTemplate DataType="vm:GuideMenuItem">
+            <TextBlock Text="{Binding Title}" Classes.part="{Binding IsPart}" Classes.chapter="{Binding !IsPart}" TextWrapping="Wrap" />
+          </DataTemplate>
+        </ListBox.ItemTemplate>
+      </ListBox>
+    </Border>
+
+    <!-- The chapter (overview and its own topics) or the part chosen -->
+    <ScrollViewer x:Name="GuideScroller">
+      <StackPanel MaxWidth="760" HorizontalAlignment="Left" Spacing="14">
+        <TextBlock x:Name="GuideSectionTitle" Classes="h2" Text="{Binding ContentTitle}" />
+        <TextBlock x:Name="GuideOverview" Text="{Binding Overview}" TextWrapping="Wrap" IsVisible="{Binding HasOverview}" Margin="0,0,0,6" />
+        <StackPanel x:Name="GuideChapterParts" Spacing="2" IsVisible="{Binding HasChapterParts}" Margin="0,0,0,8">
+          <TextBlock Text="In this chapter" FontWeight="SemiBold" Margin="0,0,0,4" />
+          <ItemsControl ItemsSource="{Binding ChapterParts}">
+            <ItemsControl.ItemTemplate>
+              <DataTemplate DataType="vm:GuideMenuItem">
+                <Button Classes="partLink" Content="{Binding Title}" CommandParameter="{Binding}"
+                        Command="{Binding $parent[UserControl].((vm:GuidePageViewModel)DataContext).OpenPartCommand}" />
+              </DataTemplate>
+            </ItemsControl.ItemTemplate>
+          </ItemsControl>
+        </StackPanel>
+        <ItemsControl x:Name="GuideTopics" ItemsSource="{Binding Topics}">
+          <ItemsControl.ItemTemplate>
+            <DataTemplate DataType="help:GuideTopic">
+              <Border Classes="topic" Classes.highlighted="{Binding IsHighlighted}">
+              <StackPanel Spacing="4">
+                <StackPanel Orientation="Horizontal" Spacing="10">
+                  <TextBlock Text="{Binding Title}" FontWeight="SemiBold" VerticalAlignment="Center" />
+                  <Border Classes="key" IsVisible="{Binding HasKeys}">
+                    <TextBlock Text="{Binding Keys}" FontSize="12" />
+                  </Border>
+                </StackPanel>
+                <TextBlock Text="{Binding Text}" TextWrapping="Wrap" Classes="muted" />
+              </StackPanel>
+              </Border>
+            </DataTemplate>
+          </ItemsControl.ItemTemplate>
+        </ItemsControl>
+        <TextBlock Text="Nothing found. Try another word, or clear the search." IsVisible="{Binding HasNoResults}" Classes="muted" />
+      </StackPanel>
+    </ScrollViewer>
+  </DockPanel>
+</UserControl>

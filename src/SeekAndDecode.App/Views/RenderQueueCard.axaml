@@ -1,0 +1,140 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:SeekAndDecode.App.ViewModels"
+             xmlns:views="using:SeekAndDecode.App.Views"
+             x:Class="SeekAndDecode.App.Views.RenderQueueCard"
+             x:DataType="vm:RenderQueueViewModel">
+  <!-- The shared queue of the Render Queue panel (spec/60 "Shared queue"), on the Files and Timecoder pages (spec/20, spec/58) -->
+  <UserControl.Styles>
+    <!-- Compact job rows (decision M5-11) -->
+    <Style Selector="ListBox#JobList ListBoxItem">
+      <Setter Property="Padding" Value="6,1" />
+      <Setter Property="MinHeight" Value="0" />
+    </Style>
+  </UserControl.Styles>
+  <!-- Right: the shared queue (spec/60 "Shared queue", "Queue ordering", "Progress"): icon buttons (decisions M5-9, M5-10) -->
+  <Border x:Name="QueueCard" Classes="card" Padding="8" ClipToBounds="True">
+  <Panel>
+  <DockPanel>
+    <WrapPanel DockPanel.Dock="Top" ItemSpacing="3" LineSpacing="3" Margin="0,0,0,4">
+      <TextBlock Text="Queue" FontWeight="SemiBold" VerticalAlignment="Center" Margin="0,0,6,0" />
+      <Button x:Name="StartPauseButton" Classes="queueIcon accentIcon" IsEnabled="{Binding IsActive}" Command="{Binding StartPauseCommand}" AutomationProperties.Name="Start or pause">
+        <ToolTip.Tip>
+          <Panel>
+            <TextBlock Text="{x:Static vm:RenderQueueViewModel.PauseTip}" IsVisible="{Binding IsRunning}" />
+            <TextBlock Text="{x:Static vm:RenderQueueViewModel.StartTip}" IsVisible="{Binding !IsRunning}" />
+          </Panel>
+        </ToolTip.Tip>
+        <Panel>
+          <views:IconPath Classes="icon" Data="M8,5 V19 M16,5 V19" IsVisible="{Binding IsRunning}" />
+          <views:IconPath Classes="icon" Data="M7,4 L20,12 L7,20 Z" IsVisible="{Binding !IsRunning}" />
+        </Panel>
+      </Button>
+      <Border Width="6" />
+      <Button x:Name="MoveTopButton" Classes="queueIcon" IsEnabled="{Binding HasJobs}" Command="{Binding MoveToTopCommand}" ToolTip.Tip="Top" AutomationProperties.Name="Move to top">
+        <views:IconPath Classes="icon" Data="M5,4 H19 M12,20 V8 M7,13 L12,8 L17,13" />
+      </Button>
+      <Button x:Name="MoveUpButton" Classes="queueIcon" IsEnabled="{Binding HasJobs}" Command="{Binding MoveUpCommand}" ToolTip.Tip="Up (Alt+Up)" AutomationProperties.Name="Move up">
+        <views:IconPath Classes="icon" Data="M12,20 V5 M6,11 L12,5 L18,11" />
+      </Button>
+      <Button x:Name="MoveDownButton" Classes="queueIcon" IsEnabled="{Binding HasJobs}" Command="{Binding MoveDownCommand}" ToolTip.Tip="Down (Alt+Down)" AutomationProperties.Name="Move down">
+        <views:IconPath Classes="icon" Data="M12,4 V19 M6,13 L12,19 L18,13" />
+      </Button>
+      <Button x:Name="MoveBottomButton" Classes="queueIcon" IsEnabled="{Binding HasJobs}" Command="{Binding MoveToBottomCommand}" ToolTip.Tip="Bottom" AutomationProperties.Name="Move to bottom">
+        <views:IconPath Classes="icon" Data="M5,20 H19 M12,4 V16 M7,11 L12,16 L17,11" />
+      </Button>
+      <Border Width="6" />
+      <Button x:Name="RemoveJobsButton" Classes="queueIcon" IsEnabled="{Binding HasJobs}" Command="{Binding RemoveSelectedCommand}" ToolTip.Tip="Remove (Delete)" AutomationProperties.Name="Remove from queue">
+        <views:IconPath Classes="icon" Data="M4,7 H20 M9,7 V4 H15 V7 M6,7 L7,20 H17 L18,7" />
+      </Button>
+      <Button x:Name="CancelJobsButton" Classes="queueIcon" IsEnabled="{Binding HasJobs}" Command="{Binding CancelSelectedCommand}" ToolTip.Tip="Cancel" AutomationProperties.Name="Cancel selected">
+        <views:IconPath Classes="icon" Data="M6,6 H18 V18 H6 Z" />
+      </Button>
+      <Button x:Name="CancelAllButton" Classes="queueIcon" Command="{Binding CancelAllCommand}" IsEnabled="{Binding IsActive}" ToolTip.Tip="Cancel all" AutomationProperties.Name="Cancel all">
+        <views:IconPath Classes="icon" Data="M3,8 H15 V20 H3 Z M8,4 H21 V16" />
+      </Button>
+      <Button x:Name="ClearFinishedButton" Classes="queueIcon" IsEnabled="{Binding HasJobs}" Command="{Binding ClearFinishedCommand}" ToolTip.Tip="Clear finished" AutomationProperties.Name="Clear finished">
+        <views:IconPath Classes="icon" Data="M3,8 L6,11 L11,5 M3,17 L6,20 L11,14 M15,8 L21,14 M21,8 L15,14" />
+      </Button>
+    </WrapPanel>
+    <TextBlock Classes="muted" x:Name="EmptyQueueText" Text="{Binding $parent[views:RenderQueueCard].EmptyText}" TextWrapping="Wrap" IsVisible="{Binding !HasJobs}" />
+    <Panel IsVisible="{Binding HasJobs}">
+      <ListBox x:Name="JobList" ItemsSource="{Binding Jobs}" SelectionMode="Multiple" Background="Transparent" ScrollViewer.HorizontalScrollBarVisibility="Disabled"
+               SelectionChanged="OnJobSelectionChanged" AutomationProperties.Name="Render Queue jobs">
+        <ListBox.KeyBindings>
+          <KeyBinding Gesture="Alt+Up" Command="{Binding MoveUpCommand}" />
+          <KeyBinding Gesture="Alt+Down" Command="{Binding MoveDownCommand}" />
+          <KeyBinding Gesture="Delete" Command="{Binding RemoveSelectedCommand}" />
+        </ListBox.KeyBindings>
+        <ListBox.ItemTemplate>
+          <DataTemplate x:DataType="vm:QueueItemViewModel">
+            <!-- Name, status and progress share the width and shrink together: they never overlap (decision M5-10) -->
+            <Grid x:Name="JobRow" Background="Transparent" ToolTip.Tip="{Binding ToolTip}">
+              <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="Auto" />
+                <ColumnDefinition Width="5*" />
+                <ColumnDefinition Width="2*" MaxWidth="70" />
+                <ColumnDefinition Width="3*" MaxWidth="90" />
+                <ColumnDefinition Width="Auto" />
+              </Grid.ColumnDefinitions>
+              <!-- The function's icon, not its name (decision M5-9) -->
+              <Panel Width="12" Margin="0,0,5,0" VerticalAlignment="Center" Background="Transparent" ToolTip.Tip="{Binding KindLabel}">
+                <views:IconPath Classes="icon" Width="10" Height="10" StrokeThickness="1.5" Stroke="{DynamicResource SadAccentBrush}" Data="M4,8 H18 M14,4 L18,8 L14,12 M20,16 H6 M10,12 L6,16 L10,20"
+                      IsVisible="{Binding IsConversion}" />
+                <!-- Timecode: a square wave, the LTC signal (decision M5d-6) -->
+                <views:IconPath Classes="icon" Width="10" Height="10" StrokeThickness="1.5" Stroke="{DynamicResource SadAccentBrush}" Data="M2,17 H6 V7 H10 V17 H14 V7 H18 V17 H22"
+                      IsVisible="{Binding IsTimecode}" />
+                <!-- Slideshow: the icon of its sidebar page -->
+                <views:IconPath Classes="icon" Width="10" Height="10" StrokeThickness="1.5" Stroke="{DynamicResource SadAccentBrush}" Data="{x:Static vm:SidebarIcons.Slideshow}"
+                      IsVisible="{Binding IsSlideshow}" />
+                <!-- Cut: the icon of its sidebar page -->
+                <views:IconPath Classes="icon" Width="10" Height="10" StrokeThickness="1.5" Stroke="{DynamicResource SadAccentBrush}" Data="{x:Static vm:SidebarIcons.Cutter}"
+                      IsVisible="{Binding IsCut}" />
+              </Panel>
+              <DockPanel Grid.Column="1" VerticalAlignment="Center">
+                <views:IconPath DockPanel.Dock="Left" Classes="icon" Width="9" Height="9" Margin="0,0,4,0" StrokeThickness="1.4" Stroke="{Binding $parent[ListBoxItem].Foreground}" Data="M7,10 V7 A5,5 0 0 1 17,7 V10 M4,10 H20 V21 H4 Z"
+                      IsVisible="{Binding IsLocked}" ToolTip.Tip="Started: it keeps its place" />
+                <TextBlock x:Name="JobName" Text="{Binding Name}" TextTrimming="CharacterEllipsis" />
+              </DockPanel>
+              <TextBlock x:Name="JobStatus" Grid.Column="2" Text="{Binding StatusText}" Classes.error="{Binding IsFailed}" VerticalAlignment="Center" Margin="6,0,4,0" TextTrimming="CharacterEllipsis" />
+              <StackPanel x:Name="JobProgress" Grid.Column="3" VerticalAlignment="Center">
+                <ProgressBar Value="{Binding Percent}" Minimum="0" Maximum="100" Height="5" MinWidth="0" />
+                <TextBlock Text="{Binding ProgressText}" Classes="muted" FontSize="10" TextTrimming="CharacterEllipsis" />
+              </StackPanel>
+              <StackPanel Grid.Column="4" Orientation="Horizontal" Margin="4,0,0,0" VerticalAlignment="Center">
+                <Button x:Name="RevealJobButton" Classes="queueIcon tiny" IsVisible="{Binding CanReveal}" ToolTip.Tip="{Binding RevealTip}" AutomationProperties.Name="{Binding RevealTip}"
+                        Command="{Binding $parent[ListBox].((vm:RenderQueueViewModel)DataContext).RevealJobCommand}" CommandParameter="{Binding}">
+                  <Panel>
+                    <views:IconPath Classes="icon" Data="M3,5 H15 V17 H3 Z M3,9 H15 M3,13 H15 M14,14 A3.5,3.5 0 1 0 14,21 A3.5,3.5 0 1 0 14,14 Z M16.5,20 L21,23" IsVisible="{Binding IsConversion}" />
+                    <!-- Show in folder: a folder (decision M5d-6) -->
+                    <views:IconPath Classes="icon" Data="M3,6 H10 L12,8 H21 V19 H3 Z" IsVisible="{Binding !IsConversion}" />
+                  </Panel>
+                </Button>
+                <Button Classes="queueIcon tiny" IsVisible="{Binding CanCancel}" ToolTip.Tip="Cancel" AutomationProperties.Name="Cancel this job"
+                        Command="{Binding $parent[ListBox].((vm:RenderQueueViewModel)DataContext).CancelJobCommand}" CommandParameter="{Binding}">
+                  <views:IconPath Classes="icon" Data="M6,6 L18,18 M18,6 L6,18" />
+                </Button>
+              </StackPanel>
+            </Grid>
+          </DataTemplate>
+        </ListBox.ItemTemplate>
+      </ListBox>
+      <Canvas x:Name="JobDropLayer" IsHitTestVisible="False">
+        <Border x:Name="JobDropMarker" Height="2" Background="{DynamicResource SadAccentBrush}" IsVisible="False" />
+      </Canvas>
+    </Panel>
+  </DockPanel>
+  <!-- The four buttons that take jobs away ask first (decision M5-10) -->
+  <Border x:Name="ConfirmDialog" Classes="card" Background="{StaticResource SadWindowBrush}" IsVisible="{Binding IsConfirmVisible}" HorizontalAlignment="Center" VerticalAlignment="Center" MaxWidth="360" Padding="12"
+          BoxShadow="0 4 16 0 #80000000">
+    <StackPanel Spacing="10">
+      <TextBlock x:Name="ConfirmQuestionText" Text="{Binding ConfirmText}" TextWrapping="Wrap" />
+      <StackPanel Orientation="Horizontal" Spacing="8" HorizontalAlignment="Right">
+        <Button x:Name="ConfirmNoButton" Content="No" Command="{Binding CancelConfirmCommand}" IsCancel="True" />
+        <Button x:Name="ConfirmYesButton" Content="Yes" Classes="accent" Command="{Binding ConfirmCommand}" />
+      </StackPanel>
+    </StackPanel>
+  </Border>
+  </Panel>
+  </Border>
+</UserControl>

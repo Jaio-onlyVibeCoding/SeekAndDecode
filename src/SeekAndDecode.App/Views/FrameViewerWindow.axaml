@@ -1,0 +1,322 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:vm="using:SeekAndDecode.App.ViewModels"
+        xmlns:views="using:SeekAndDecode.App.Views"
+        x:Class="SeekAndDecode.App.Views.FrameViewerWindow"
+        x:DataType="vm:FrameViewerViewModel"
+        Icon="avares://SeekAndDecode/Assets/SeD.ico"
+        Title="{Binding Title}"
+        Width="1280" Height="800" MinWidth="720" MinHeight="480"
+        WindowStartupLocation="CenterScreen"
+        Background="{StaticResource SadWindowBrush}">
+  <!-- Frame viewer (spec/50): frame-accurate inspection, NOT a player. One window (decision M4b-3) -->
+  <Window.Styles>
+    <!-- Compact buttons and fields (decision M4b-14) -->
+    <Style Selector="Border#ViewerToolbar :is(Button)">
+      <Setter Property="Padding" Value="8,2" />
+      <Setter Property="FontSize" Value="12" />
+      <Setter Property="MinHeight" Value="24" />
+    </Style>
+    <Style Selector="Border#Navigation TextBox">
+      <Setter Property="FontSize" Value="12" />
+      <Setter Property="MinHeight" Value="24" />
+      <Setter Property="Padding" Value="6,2" />
+      <Setter Property="VerticalContentAlignment" Value="Center" />
+    </Style>
+    <Style Selector="Button.nav">
+      <Setter Property="Padding" Value="4,2" />
+      <Setter Property="MinWidth" Value="26" />
+      <Setter Property="MinHeight" Value="24" />
+    </Style>
+    <Style Selector="Button.nav Path">
+      <Setter Property="Stroke" Value="{StaticResource SadTextBrush}" />
+      <Setter Property="Width" Value="11" />
+      <Setter Property="Height" Value="11" />
+    </Style>
+    <Style Selector="Button.nav:disabled Path">
+      <Setter Property="Stroke" Value="{StaticResource SadMutedTextBrush}" />
+      <Setter Property="Opacity" Value="0.5" />
+    </Style>
+    <Style Selector="TextBox.invalid">
+      <Setter Property="BorderBrush" Value="{StaticResource SadErrorBrush}" />
+    </Style>
+    <Style Selector="TextBox.invalid:focus /template/ Border#PART_BorderElement">
+      <Setter Property="BorderBrush" Value="{StaticResource SadErrorBrush}" />
+    </Style>
+    <Style Selector="TextBlock.frameLabel">
+      <Setter Property="FontFamily" Value="Consolas, Menlo, monospace" />
+      <Setter Property="VerticalAlignment" Value="Center" />
+    </Style>
+    <Style Selector="Border.panel">
+      <Setter Property="Background" Value="{StaticResource SadPanelBrush}" />
+      <Setter Property="BorderBrush" Value="{StaticResource SadPanelBorderBrush}" />
+      <Setter Property="BorderThickness" Value="1" />
+      <Setter Property="CornerRadius" Value="6" />
+      <Setter Property="Padding" Value="16" />
+    </Style>
+  </Window.Styles>
+
+  <DockPanel>
+    <!-- Tools: file B, view modes, compare view, link and offset, zoom, export, full screen -->
+    <Border x:Name="ViewerToolbar" DockPanel.Dock="Top" Padding="8,5" Background="{StaticResource SadPanelBrush}"
+            BorderBrush="{StaticResource SadPanelBorderBrush}" BorderThickness="0,0,0,1">
+      <WrapPanel ItemSpacing="6" LineSpacing="6">
+        <Button x:Name="OpenFileBButton" Content="Compare" Command="{Binding OpenFileBCommand}"
+                ToolTip.Tip="Compare with another file of the list (A/B)" />
+        <Button x:Name="CloseBButton" Content="Close B" Command="{Binding CloseBCommand}" IsVisible="{Binding IsCompare}" />
+        <Border Width="1" Background="{StaticResource SadPanelBorderBrush}" Margin="4,2" />
+        <views:ChoiceButton x:Name="NormalModeButton" Content="Normal" IsChecked="{Binding IsNormal}" ToolTip.Tip="The colour of the frame" />
+        <views:ChoiceButton x:Name="CheckerboardModeButton" Content="Alpha over checkerboard" IsChecked="{Binding IsCheckerboard}" IsEnabled="{Binding AlphaModesAvailable}"
+                      ToolTip.ShowOnDisabled="True" ToolTip.Tip="{Binding AlphaTip}" />
+        <views:ChoiceButton x:Name="AlphaMaskModeButton" Content="Alpha mask" IsChecked="{Binding IsAlphaMask}" IsEnabled="{Binding AlphaModesAvailable}"
+                      ToolTip.ShowOnDisabled="True" ToolTip.Tip="{Binding AlphaTip}" />
+        <Border Width="1" Background="{StaticResource SadPanelBorderBrush}" Margin="4,2" IsVisible="{Binding IsCompare}" />
+        <views:ChoiceButton x:Name="SideBySideButton" Content="Side by side" IsChecked="{Binding IsSideBySide}" IsVisible="{Binding IsCompare}"
+                      ToolTip.Tip="A on the left, B on the right" />
+        <views:ChoiceButton x:Name="DifferenceButton" Content="Difference" IsChecked="{Binding IsDifference}" IsVisible="{Binding IsCompare}"
+                      ToolTip.Tip="Identical pixels are black, differences are bright" />
+        <ToggleButton x:Name="LinkButton" Content="Linked" IsChecked="{Binding IsLinked}" IsVisible="{Binding IsCompare}" ToolTip.Tip="{Binding LinkTip}" />
+        <Border Width="1" Background="{StaticResource SadPanelBorderBrush}" Margin="4,2" />
+        <Button x:Name="FitButton" Content="Fit" Command="{Binding FitCommand}" ToolTip.Tip="The whole frame in the window. Wheel: zoom, drag: move" />
+        <Button x:Name="OneToOneButton" Content="1:1" Command="{Binding OneToOneCommand}" ToolTip.Tip="One screen pixel per frame pixel. Wheel: zoom, drag: move" />
+        <ToggleButton x:Name="FullScreenButton" Content="Full screen" IsChecked="{Binding IsFullScreen}" ToolTip.Tip="Full screen (F11; Esc leaves)" />
+        <Border Width="1" Background="{StaticResource SadPanelBorderBrush}" Margin="4,2" />
+        <Button x:Name="ExportButton" Content="Export PNG..." Command="{Binding OpenExportCommand}" ToolTip.Tip="Export the current frame as PNG (Ctrl+E)" />
+        <Button x:Name="ViewOnListAButton" Content="View on list A" Command="{Binding ViewOnListACommand}"
+                ToolTip.Tip="Show file A selected in the list of the main window" />
+        <Button x:Name="ViewOnListBButton" Content="View on list B" Command="{Binding ViewOnListBCommand}" IsVisible="{Binding IsCompare}"
+                ToolTip.Tip="Show file B selected in the list of the main window" />
+      </WrapPanel>
+    </Border>
+
+    <!-- Messages: export result with Open folder, different frame rates, B scaled -->
+    <Border DockPanel.Dock="Top" Padding="10,6" IsVisible="{Binding ExportNotice.IsVisible}">
+      <DockPanel>
+        <Button x:Name="OpenExportFolderButton" DockPanel.Dock="Right" Content="Open folder" Command="{Binding OpenExportFolderCommand}"
+                IsVisible="{Binding ExportNotice.IsSuccess}" Margin="8,0,0,0" />
+        <views:NoticeLine x:Name="ExportNoticeLine" DataContext="{Binding ExportNotice}" />
+      </DockPanel>
+    </Border>
+    <Border DockPanel.Dock="Top" Padding="10,6" IsVisible="{Binding HasNotice}" Background="{StaticResource SadWarningTintBrush}">
+      <StackPanel Orientation="Horizontal" Spacing="8">
+        <views:IconPath Classes="icon" Stroke="{StaticResource SadWarningBrush}" Width="16" Height="16" Data="M12,3 L22,20 H2 Z M12,9 V14 M12,17 V17.5" />
+        <TextBlock x:Name="ViewerNoticeText" Text="{Binding Notice}" TextWrapping="Wrap" VerticalAlignment="Center" />
+      </StackPanel>
+    </Border>
+
+    <!-- Timelines and controls: the main timeline; in a comparison the timelines of A and B under it, and the controls of B next to those of A
+         (under them when the window is narrow). Linked, the main timeline and the controls of A move both files (decision M4b-6). -->
+    <Border x:Name="Navigation" DockPanel.Dock="Bottom" Padding="8,5" Background="{StaticResource SadPanelBrush}"
+            BorderBrush="{StaticResource SadPanelBorderBrush}" BorderThickness="0,1,0,0">
+      <StackPanel Spacing="6">
+        <StackPanel x:Name="Timelines" Spacing="1">
+          <DockPanel>
+            <TextBlock x:Name="ScrubLabel" DockPanel.Dock="Right" Classes="frameLabel" Text="{Binding ScrubText}" Width="100" TextAlignment="Right" VerticalAlignment="Center" />
+            <Border DockPanel.Dock="Left" Width="20" IsVisible="{Binding IsCompare}" />
+            <views:TimelineBar x:Name="Timeline" Scale="{Binding TimelineMaximum}" Length="{Binding TimelineMaximum}" Value="{Binding TimelineValue}"
+                               ShowCursor="{Binding CanUseMainTimeline}" IsEnabled="{Binding CanUseMainTimeline}" ToolTip.ShowOnDisabled="True"
+                               ToolTip.Tip="Drag for a quick look (nearest keyframe), release for the exact frame" />
+          </DockPanel>
+          <DockPanel x:Name="TimelineARow" IsVisible="{Binding IsCompare}">
+            <Border DockPanel.Dock="Right" Width="100" />
+            <TextBlock DockPanel.Dock="Left" Classes="muted" Text="A" FontWeight="SemiBold" Width="20" VerticalAlignment="Center" />
+            <Panel>
+              <TextBlock x:Name="ImageAText" Classes="muted" Text="{Binding ImageNoTimeline}" VerticalAlignment="Center" Margin="7,0" IsVisible="{Binding A.IsImage}" />
+              <views:TimelineBar x:Name="TimelineA" Scale="{Binding TimelineMaximum}" Length="{Binding A.TimelineMaximum}" Value="{Binding A.TimelineValue}"
+                                 IsVisible="{Binding !A.IsImage}" IsEnabled="{Binding CanUseSideTimelines}" ToolTip.ShowOnDisabled="True"
+                                 ToolTip.Tip="Timeline of A, on the same scale as the main one. Turn Linked off to move A on its own" />
+            </Panel>
+          </DockPanel>
+          <DockPanel x:Name="TimelineBRow" IsVisible="{Binding IsCompare}">
+            <Border DockPanel.Dock="Right" Width="100" />
+            <TextBlock DockPanel.Dock="Left" Classes="muted" Text="B" FontWeight="SemiBold" Width="20" VerticalAlignment="Center" />
+            <Panel>
+              <TextBlock x:Name="ImageBText" Classes="muted" Text="{Binding ImageNoTimeline}" VerticalAlignment="Center" Margin="7,0" IsVisible="{Binding B.IsImage}" />
+              <views:TimelineBar x:Name="TimelineB" Scale="{Binding TimelineMaximum}" Length="{Binding B.TimelineMaximum}" Value="{Binding B.TimelineValue}"
+                                 IsVisible="{Binding !B.IsImage}" IsEnabled="{Binding CanUseSideTimelines}" ToolTip.ShowOnDisabled="True"
+                                 ToolTip.Tip="Timeline of B, on the same scale as the main one. Turn Linked off to move B on its own" />
+            </Panel>
+          </DockPanel>
+        </StackPanel>
+        <WrapPanel ItemSpacing="24" LineSpacing="6">
+          <!-- A, or both while linked -->
+          <WrapPanel x:Name="ControlsA" ItemSpacing="6" LineSpacing="6" IsEnabled="{Binding CanUseA}">
+            <TextBlock x:Name="ControlsALabel" Text="{Binding ControlsALabel}" FontWeight="SemiBold" VerticalAlignment="Center" Margin="0,0,6,0" IsVisible="{Binding IsCompare}" />
+            <Button Classes="nav" x:Name="FirstButton" Command="{Binding FirstCommand}" ToolTip.Tip="First frame (Home)"><views:IconPath Classes="icon" Data="M6,5 V19 M18,5 L9,12 L18,19 Z" /></Button>
+            <Button Classes="nav" x:Name="PreviousButton" Command="{Binding PreviousCommand}" ToolTip.Tip="Previous frame (Left)"><views:IconPath Classes="icon" Data="M16,5 L7,12 L16,19 Z" /></Button>
+            <Button Classes="nav" x:Name="NextButton" Command="{Binding NextCommand}" ToolTip.Tip="Next frame (Right)"><views:IconPath Classes="icon" Data="M8,5 L17,12 L8,19 Z" /></Button>
+            <Button Classes="nav" x:Name="LastButton" Command="{Binding LastCommand}" IsEnabled="{Binding CanGoLast}" ToolTip.ShowOnDisabled="True"
+                    ToolTip.Tip="{Binding LastTip}"><views:IconPath Classes="icon" Data="M18,5 V19 M6,5 L15,12 L6,19 Z" /></Button>
+            <TextBlock x:Name="FrameNumberText" Classes="frameLabel" Text="{Binding MainFrameText}" Margin="8,0,0,0" />
+            <TextBlock x:Name="TimecodeText" Classes="frameLabel" Text="{Binding MainTimecodeText}" Margin="8,0,0,0" />
+            <TextBox x:Name="GoToBox" Text="{Binding GoToText}" Width="130" PlaceholderText="Time or f+frame" Classes.invalid="{Binding GoToInvalid}"
+                     ToolTip.Tip="{Binding GoToTip}" Margin="8,0,0,0">
+              <TextBox.KeyBindings>
+                <KeyBinding Gesture="Enter" Command="{Binding GoToCommand}" />
+              </TextBox.KeyBindings>
+            </TextBox>
+          </WrapPanel>
+          <!-- B on its own while not linked -->
+          <WrapPanel x:Name="ControlsB" ItemSpacing="6" LineSpacing="6" IsVisible="{Binding ShowBNavigation}" IsEnabled="{Binding CanUseB}">
+            <TextBlock Text="B" FontWeight="SemiBold" VerticalAlignment="Center" Margin="0,0,6,0" />
+            <Button Classes="nav" x:Name="FirstBButton" Command="{Binding FirstBCommand}" ToolTip.Tip="First frame of B"><views:IconPath Classes="icon" Data="M6,5 V19 M18,5 L9,12 L18,19 Z" /></Button>
+            <Button Classes="nav" x:Name="PreviousBButton" Command="{Binding PreviousBCommand}" ToolTip.Tip="Previous frame of B"><views:IconPath Classes="icon" Data="M16,5 L7,12 L16,19 Z" /></Button>
+            <Button Classes="nav" x:Name="NextBButton" Command="{Binding NextBCommand}" ToolTip.Tip="Next frame of B"><views:IconPath Classes="icon" Data="M8,5 L17,12 L8,19 Z" /></Button>
+            <Button Classes="nav" x:Name="LastBButton" Command="{Binding LastBCommand}" IsEnabled="{Binding CanGoLastB}" ToolTip.ShowOnDisabled="True"
+                    ToolTip.Tip="Last frame of B"><views:IconPath Classes="icon" Data="M18,5 V19 M6,5 L15,12 L6,19 Z" /></Button>
+            <TextBlock x:Name="FrameNumberBNavText" Classes="frameLabel" Text="{Binding B.FrameText}" Margin="8,0,0,0" />
+            <TextBlock Classes="frameLabel" Text="{Binding B.TimecodeText}" Margin="8,0,0,0" />
+            <TextBox x:Name="GoToBBox" Text="{Binding GoToTextB}" Width="130" PlaceholderText="Time or f+frame" Classes.invalid="{Binding GoToInvalidB}"
+                     ToolTip.Tip="{Binding GoToTipB}" Margin="8,0,0,0">
+              <TextBox.KeyBindings>
+                <KeyBinding Gesture="Enter" Command="{Binding GoToBCommand}" />
+              </TextBox.KeyBindings>
+            </TextBox>
+          </WrapPanel>
+          <StackPanel x:Name="IndexIndicator" Orientation="Horizontal" Spacing="8" IsVisible="{Binding A.IsIndexing}">
+            <ProgressBar IsIndeterminate="True" Width="80" VerticalAlignment="Center" />
+            <TextBlock Classes="muted" Text="{Binding A.IndexText}" VerticalAlignment="Center" />
+          </StackPanel>
+          <TextBlock Classes="muted" Text="{Binding A.IndexText}" VerticalAlignment="Center" IsVisible="{Binding !A.IsIndexing}" />
+          <StackPanel Orientation="Horizontal" Spacing="8" IsVisible="{Binding B.IsIndexing}">
+            <ProgressBar IsIndeterminate="True" Width="80" VerticalAlignment="Center" />
+            <TextBlock Classes="muted" Text="{Binding B.IndexText, StringFormat='B: {0}'}" VerticalAlignment="Center" />
+          </StackPanel>
+        </WrapPanel>
+      </StackPanel>
+    </Border>
+
+    <Grid>
+      <!-- One file -->
+      <Panel x:Name="SingleView" IsVisible="{Binding ShowSingle}">
+        <views:FrameCanvas x:Name="CanvasA" Source="{Binding A.Image}" Zoom="{Binding Zoom}" FrameSize="{Binding A.DisplaySize}" />
+      </Panel>
+
+      <!-- A/B side by side: each file at its own aspect ratio, with its name, frame number and timecode -->
+      <Grid x:Name="SideBySideView" ColumnDefinitions="*,2,*" IsVisible="{Binding IsSideBySideView}">
+        <DockPanel Grid.Column="0">
+          <Border DockPanel.Dock="Top" Padding="10,4" Background="{StaticResource SadPanelBrush}">
+            <StackPanel Orientation="Horizontal" Spacing="10">
+              <TextBlock Text="{Binding A.Name, StringFormat='A: {0}'}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" MaxWidth="320" />
+              <TextBlock Classes="frameLabel" Text="{Binding A.FrameText}" />
+              <TextBlock Classes="frameLabel" Text="{Binding A.TimecodeText}" />
+              <TextBlock Text="{Binding A.StateText}" Foreground="{StaticResource SadWarningBrush}" IsVisible="{Binding A.HasState}" />
+            </StackPanel>
+          </Border>
+          <views:FrameCanvas x:Name="CanvasSideA" Source="{Binding A.Image}" Zoom="{Binding Zoom}" FrameSize="{Binding A.DisplaySize}" />
+        </DockPanel>
+        <Border Grid.Column="1" Background="{StaticResource SadPanelBorderBrush}" />
+        <DockPanel Grid.Column="2">
+          <Border DockPanel.Dock="Top" Padding="10,4" Background="{StaticResource SadPanelBrush}">
+            <StackPanel Orientation="Horizontal" Spacing="10">
+              <TextBlock x:Name="NameBText" Text="{Binding B.Name, StringFormat='B: {0}'}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" MaxWidth="320" />
+              <TextBlock x:Name="FrameNumberBText" Classes="frameLabel" Text="{Binding B.FrameText}" />
+              <TextBlock Classes="frameLabel" Text="{Binding B.TimecodeText}" />
+              <TextBlock x:Name="StateBText" Text="{Binding B.StateText}" Foreground="{StaticResource SadWarningBrush}" IsVisible="{Binding B.HasState}" />
+            </StackPanel>
+          </Border>
+          <Panel>
+            <views:FrameCanvas x:Name="CanvasSideB" Source="{Binding B.Image}" Zoom="{Binding Zoom}" FrameSize="{Binding B.DisplaySize}" />
+            <TextBlock Text="{Binding B.Error}" Foreground="{StaticResource SadErrorBrush}" TextWrapping="Wrap" HorizontalAlignment="Center" VerticalAlignment="Center"
+                       Margin="20" IsVisible="{Binding B.HasError}" />
+          </Panel>
+        </DockPanel>
+      </Grid>
+
+      <!-- A/B difference: B at A's size -->
+      <DockPanel x:Name="DifferenceView" IsVisible="{Binding IsDifferenceView}">
+        <Border DockPanel.Dock="Top" Padding="10,4" Background="{StaticResource SadPanelBrush}">
+          <StackPanel Orientation="Horizontal" Spacing="10">
+            <TextBlock Text="Difference" FontWeight="SemiBold" />
+            <TextBlock Classes="frameLabel" Text="{Binding A.FrameText, StringFormat='A {0}'}" />
+            <TextBlock Classes="frameLabel" Text="{Binding B.FrameText, StringFormat='B {0}'}" />
+            <TextBlock Text="{Binding B.StateText}" Foreground="{StaticResource SadWarningBrush}" IsVisible="{Binding B.HasState}" />
+          </StackPanel>
+        </Border>
+        <views:FrameCanvas x:Name="CanvasDifference" Source="{Binding DifferenceImage}" Zoom="{Binding Zoom}" FrameSize="{Binding A.DisplaySize}" />
+      </DockPanel>
+
+      <!-- Loading and errors of A -->
+      <Border x:Name="LoadingIndicator" IsVisible="{Binding A.IsLoading}" HorizontalAlignment="Center" VerticalAlignment="Center" Classes="panel" Padding="16,10">
+        <StackPanel Orientation="Horizontal" Spacing="10">
+          <ProgressBar IsIndeterminate="True" Width="80" VerticalAlignment="Center" />
+          <TextBlock Text="Loading frame..." VerticalAlignment="Center" />
+        </StackPanel>
+      </Border>
+      <TextBlock x:Name="ErrorAText" Text="{Binding A.Error}" Foreground="{StaticResource SadErrorBrush}" TextWrapping="Wrap" HorizontalAlignment="Center"
+                 VerticalAlignment="Center" Margin="20" IsVisible="{Binding A.HasError}" />
+
+      <!-- Open file B: another file of the list -->
+      <Border x:Name="PickBPanel" Classes="panel" IsVisible="{Binding IsPickingB}" Width="560" MaxHeight="520" HorizontalAlignment="Center" VerticalAlignment="Center">
+        <DockPanel>
+          <TextBlock DockPanel.Dock="Top" Classes="h2" Text="Compare with" Margin="0,0,0,8" />
+          <TextBlock DockPanel.Dock="Top" Classes="muted" Text="Pick another video or image file of the list to compare with A." TextWrapping="Wrap" Margin="0,0,0,8" />
+          <TextBox x:Name="PickFilterBox" DockPanel.Dock="Top" Text="{Binding PickFilter}" PlaceholderText="Search by name" Margin="0,0,0,8" />
+          <StackPanel DockPanel.Dock="Bottom" Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,10,0,0">
+            <Button x:Name="CancelPickBButton" Content="Cancel" Command="{Binding CancelPickBCommand}" />
+          </StackPanel>
+          <TextBlock DockPanel.Dock="Bottom" Classes="muted" Text="No other video or image file in the list." IsVisible="{Binding HasNoChoices}" />
+          <ListBox x:Name="PickBList" ItemsSource="{Binding PickChoices}" MinHeight="120">
+            <ListBox.ItemTemplate>
+              <DataTemplate DataType="vm:FrameFileChoice">
+                <Button Classes="pickChoice" Command="{Binding $parent[Window].((vm:FrameViewerViewModel)DataContext).PickBCommand}" CommandParameter="{Binding}"
+                        HorizontalAlignment="Stretch" HorizontalContentAlignment="Left" Background="Transparent" BorderThickness="0" ToolTip.Tip="{Binding Path}">
+                  <StackPanel>
+                    <TextBlock Text="{Binding Name}" />
+                    <TextBlock Classes="muted" Text="{Binding Folder}" FontSize="11" TextTrimming="CharacterEllipsis" />
+                  </StackPanel>
+                </Button>
+              </DataTemplate>
+            </ListBox.ItemTemplate>
+          </ListBox>
+        </DockPanel>
+      </Border>
+
+      <!-- Export frame as PNG (spec/50) -->
+      <Border x:Name="ExportPanel" Classes="panel" IsVisible="{Binding IsExportOpen}" Width="600" HorizontalAlignment="Center" VerticalAlignment="Center">
+        <StackPanel Spacing="10">
+          <TextBlock Classes="h2" Text="Export frame as PNG" />
+          <StackPanel Spacing="4" IsVisible="{Binding IsCompare}">
+            <TextBlock Text="What to export" />
+            <ComboBox x:Name="ExportChoiceBox" ItemsSource="{Binding ExportChoices}" SelectedItem="{Binding SelectedExport}" HorizontalAlignment="Stretch">
+              <ComboBox.ItemTemplate>
+                <DataTemplate DataType="vm:FrameExportChoice">
+                  <TextBlock Text="{Binding Label}" />
+                </DataTemplate>
+              </ComboBox.ItemTemplate>
+            </ComboBox>
+          </StackPanel>
+          <StackPanel Spacing="4">
+            <TextBlock Text="Folder" />
+            <DockPanel>
+              <Button x:Name="BrowseExportFolderButton" DockPanel.Dock="Right" Content="Browse..." Command="{Binding BrowseExportFolderCommand}" Margin="8,0,0,0" />
+              <TextBox x:Name="ExportFolderBox" Text="{Binding ExportFolder}" IsReadOnly="True" />
+            </DockPanel>
+            <TextBlock x:Name="ExportProblemText" Text="{Binding ExportProblem}" Foreground="{StaticResource SadErrorBrush}" TextWrapping="Wrap"
+                       IsVisible="{Binding HasExportProblem}" />
+            <TextBlock Classes="muted" TextWrapping="Wrap"
+                       Text="Nothing is overwritten: a name in use gets _2, _3... Same size, bit depth and alpha as the source; the view mode is not applied." />
+          </StackPanel>
+          <StackPanel Spacing="6" IsEnabled="{Binding CanUseCustomSize}">
+            <CheckBox x:Name="CustomSizeBox" Content="Custom resolution (aspect ratio locked)" IsChecked="{Binding UseCustomSize}" />
+            <StackPanel Orientation="Horizontal" Spacing="8" IsEnabled="{Binding UseCustomSize}">
+              <NumericUpDown x:Name="ExportWidthBox" Value="{Binding ExportWidth}" Minimum="16" Maximum="16384" Increment="1" FormatString="0" Width="140" />
+              <TextBlock Text="x" VerticalAlignment="Center" />
+              <NumericUpDown x:Name="ExportHeightBox" Value="{Binding ExportHeight}" Minimum="16" Maximum="16384" Increment="1" FormatString="0" Width="140" />
+              <Button x:Name="ResetSizeButton" Content="Reset" Command="{Binding ResetExportSizeCommand}" />
+              <TextBlock Classes="muted" Text="{Binding ExportSourceSizeText}" VerticalAlignment="Center" />
+            </StackPanel>
+          </StackPanel>
+          <StackPanel Orientation="Horizontal" Spacing="8" HorizontalAlignment="Right">
+            <StackPanel Orientation="Horizontal" Spacing="8" IsVisible="{Binding IsExporting}">
+              <ProgressBar IsIndeterminate="True" Width="80" VerticalAlignment="Center" />
+              <TextBlock Text="Exporting..." VerticalAlignment="Center" />
+            </StackPanel>
+            <Button x:Name="DoExportButton" Classes="accent" Content="Export" Command="{Binding ExportCommand}" IsEnabled="{Binding !IsExporting}" />
+            <Button x:Name="CancelExportButton" Content="Cancel" Command="{Binding CancelExportCommand}" />
+          </StackPanel>
+        </StackPanel>
+      </Border>
+    </Grid>
+  </DockPanel>
+</Window>

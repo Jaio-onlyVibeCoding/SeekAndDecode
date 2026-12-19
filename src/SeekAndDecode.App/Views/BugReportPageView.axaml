@@ -1,0 +1,115 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:SeekAndDecode.App.ViewModels"
+             xmlns:views="using:SeekAndDecode.App.Views"
+             x:Class="SeekAndDecode.App.Views.BugReportPageView"
+             x:DataType="vm:BugReportPageViewModel">
+  <UserControl.Styles>
+    <Style Selector="TextBox.multi">
+      <Setter Property="AcceptsReturn" Value="True" />
+      <Setter Property="TextWrapping" Value="Wrap" />
+      <Setter Property="MinHeight" Value="64" />
+      <Setter Property="MaxHeight" Value="140" />
+    </Style>
+    <Style Selector="TextBlock.label">
+      <Setter Property="FontWeight" Value="SemiBold" />
+      <Setter Property="Margin" Value="0,6,0,0" />
+    </Style>
+  </UserControl.Styles>
+  <ScrollViewer>
+    <Grid Margin="32,24" ColumnDefinitions="*,24,280" MaxWidth="1200" HorizontalAlignment="Left">
+      <!-- The form -->
+      <StackPanel Grid.Column="0" Spacing="6" MaxWidth="760">
+        <TextBlock Classes="h1" Text="Bug Report" />
+        <TextBlock Classes="muted" TextWrapping="Wrap"
+                   Text="Found a problem? Describe it here. The report is saved as a file on this PC with the technical details needed to find the bug. Nothing is sent automatically: you can email it to the developer (on the right)." />
+
+        <TextBlock Classes="label" Text="Title *" />
+        <TextBox x:Name="BugTitleBox" Text="{Binding ReportTitle}" PlaceholderText="What goes wrong, in a few words" AutomationProperties.Name="Title" />
+
+        <StackPanel Orientation="Horizontal" Spacing="24">
+          <StackPanel Spacing="4">
+            <TextBlock Classes="label" Text="Where" />
+            <ComboBox x:Name="BugAreaBox" Width="220" ItemsSource="{x:Static vm:BugReportPageViewModel.AreaChoices}" SelectedItem="{Binding SelectedArea}"
+                      AutomationProperties.Name="Where" />
+          </StackPanel>
+          <StackPanel Spacing="4">
+            <TextBlock Classes="label" Text="How often" />
+            <ComboBox x:Name="BugFrequencyBox" Width="200" ItemsSource="{x:Static vm:BugReportPageViewModel.FrequencyChoices}" SelectedItem="{Binding SelectedFrequency}"
+                      AutomationProperties.Name="How often" />
+          </StackPanel>
+        </StackPanel>
+
+        <TextBlock Classes="label" Text="Steps to reproduce *" />
+        <TextBox x:Name="BugStepsBox" Classes="multi" Text="{Binding Steps}" AutomationProperties.Name="Steps to reproduce"
+                 PlaceholderText="1. Import the folder ...&#10;2. Check 3 files&#10;3. Click Rename" />
+
+        <TextBlock Classes="label" Text="What you expected" />
+        <TextBox x:Name="BugExpectedBox" Classes="multi" Text="{Binding Expected}" AutomationProperties.Name="What you expected"
+                 PlaceholderText="The 3 files get the new names" />
+
+        <TextBlock Classes="label" Text="What happened *" />
+        <TextBox x:Name="BugActualBox" Classes="multi" Text="{Binding Actual}" AutomationProperties.Name="What happened"
+                 PlaceholderText="Only 1 file was renamed, the others kept the old name" />
+
+        <TextBlock Classes="label" Text="Error message (if one appeared)" />
+        <TextBox x:Name="BugErrorBox" Classes="multi" Text="{Binding ErrorText}" AutomationProperties.Name="Error message"
+                 PlaceholderText="Copy the exact text of the message" />
+
+        <TextBlock Classes="label" Text="Other notes" />
+        <TextBox x:Name="BugExtraBox" Classes="multi" Text="{Binding Extra}" AutomationProperties.Name="Other notes"
+                 PlaceholderText="Anything else: file types, network or local folder, what you tried" />
+
+        <CheckBox x:Name="BugIncludeLogBox" IsChecked="{Binding IncludeLog}" Margin="0,8,0,0"
+                  Content="Add the last lines of the app log (they help a lot; they may contain file and folder names)" />
+
+        <TextBlock x:Name="BugValidationText" Text="{Binding ValidationText}" Foreground="{StaticResource SadErrorBrush}" TextWrapping="Wrap"
+                   IsVisible="{Binding ValidationText, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+
+        <StackPanel Orientation="Horizontal" Spacing="10" Margin="0,10,0,0">
+          <Button x:Name="BugSaveButton" Content="Save report" Command="{Binding SaveCommand}" Classes="accent" />
+          <Button x:Name="BugCopyButton" Content="Copy to clipboard" Click="OnCopyClick" />
+          <Button x:Name="BugOpenFolderButton" Content="Open reports folder" Command="{Binding OpenReportsFolderCommand}" />
+          <Button x:Name="BugNewButton" Content="New report" Command="{Binding NewReportCommand}" />
+        </StackPanel>
+        <StackPanel Orientation="Horizontal" Spacing="10" IsVisible="{Binding IsSaving}">
+          <ProgressBar IsIndeterminate="True" Width="120" VerticalAlignment="Center" />
+          <TextBlock Text="Saving the report..." VerticalAlignment="Center" />
+        </StackPanel>
+        <TextBlock x:Name="BugSavedText" Text="{Binding SavedText}" TextWrapping="Wrap" Classes="muted" />
+      </StackPanel>
+
+      <!-- Right column: where to send it (visible without scrolling), then how to write a good report -->
+      <StackPanel Grid.Column="2" VerticalAlignment="Top" Spacing="12">
+      <!-- The user sends it; the app only opens the email program on request -->
+      <Border x:Name="BugSendPanel" Background="{StaticResource SadPanelBrush}" BorderBrush="{StaticResource SadPanelBorderBrush}"
+              BorderThickness="1" CornerRadius="6" Padding="16">
+        <StackPanel Spacing="8">
+          <TextBlock Classes="h2" Text="Send the report" />
+          <TextBlock Text="{x:Static vm:BugReportPageViewModel.SendText}" TextWrapping="Wrap" Classes="muted" />
+          <SelectableTextBlock x:Name="BugEmailText" Text="{x:Static vm:BugReportPageViewModel.DeveloperEmail}" FontWeight="SemiBold"
+                               Foreground="{StaticResource SadAccentTextBrush}" />
+          <Button x:Name="BugCopyAddressButton" Content="Copy address" Click="OnCopyAddressClick"
+                  ToolTip.Tip="Copy the address to the clipboard, then paste it in your email program" />
+          <views:NoticeLine x:Name="BugAddressNoticeText" DataContext="{Binding AddressNoticeLine}" />
+        </StackPanel>
+      </Border>
+      <!-- How to write a good report -->
+      <Border Background="{StaticResource SadPanelBrush}" BorderBrush="{StaticResource SadPanelBorderBrush}"
+              BorderThickness="1" CornerRadius="6" Padding="16">
+        <StackPanel Spacing="8">
+          <TextBlock Classes="h2" Text="A good report" />
+          <ItemsControl x:Name="BugTips" ItemsSource="{x:Static vm:BugReportPageViewModel.Tips}">
+            <ItemsControl.ItemTemplate>
+              <DataTemplate x:DataType="x:String">
+                <TextBlock Text="{Binding}" TextWrapping="Wrap" Margin="0,0,0,8" Classes="muted" />
+              </DataTemplate>
+            </ItemsControl.ItemTemplate>
+          </ItemsControl>
+          <TextBlock Text="* required" Classes="muted" FontSize="12" />
+        </StackPanel>
+      </Border>
+      </StackPanel>
+    </Grid>
+  </ScrollViewer>
+</UserControl>

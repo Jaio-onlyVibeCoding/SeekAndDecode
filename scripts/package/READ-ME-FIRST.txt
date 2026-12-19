@@ -1,0 +1,35 @@
+Seek and Decode {VERSION}
+
+WHAT IT IS
+A tool for Windows 10/11 (64 bit) that lists video, image and audio files, also whole folders and network shares, shows their technical values, highlights the values you choose, renames, copies and moves files safely, opens them in a player or in MediaInfo, shows single frames, converts them (HAP, ProRes, MP4, WAV, PNG, TIFF) and builds LED display pixel maps.
+
+NOT READY YET
+{PLANNED_PAGES}: their pages only say what they will do.
+
+HOW TO START
+Unzip, then double click SeekAndDecode.exe. Nothing to install. The first start is slower: the app prepares its tools.
+
+The exe is not signed, so Windows may show "Windows protected your PC". Before going on you can check the file. In a terminal, in this folder:
+    certutil -hashfile SeekAndDecode.exe SHA256
+The result must be:
+    {SHA256}
+Then choose "More info" and "Run anyway".
+
+WHAT IT DOES ON YOUR PC
+- It never changes your media files. Only Rename and Move rename or move them, after a preview and your confirmation, and both can be undone.
+  A file is replaced only if you turn on Settings > Storage > Allow overwriting files.
+- Conversions write new files next to the originals or in the folder you choose.
+- It sends nothing over the internet.
+- It keeps its settings, logs and tools in %LOCALAPPDATA%\SeekAndDecode. To remove it, delete the exe and that folder.
+
+WHAT TO LOOK AT
+Import your own folders, then tell me what was confusing, what was slow, what values are wrong and what you missed. Press F1 for the Guide.
+
+HOW TO SEND FEEDBACK
+Use the Bug Report page in the app: it saves a file on your PC and shows the address to send it to. Nothing is sent by itself.
+
+LICENSE
+Free software under the GNU General Public License, version 3 (LICENSE.txt). It comes with NO WARRANTY: keep copies of what matters.
+{SOURCE_TEXT}
+Libraries inside the exe: THIRD-PARTY-NOTICES.txt. FFmpeg and mpv (GPL) and MediaInfo (BSD) run as separate programs: where their source is
+and the one change made to FFmpeg are in the folder tools-source. All the license texts are also in Help > About and licenses.

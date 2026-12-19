@@ -1,0 +1,630 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:SeekAndDecode.App.ViewModels"
+             xmlns:settings="using:SeekAndDecode.Core.Settings"
+             xmlns:views="using:SeekAndDecode.App.Views"
+             xmlns:core="using:SeekAndDecode.Core.Media"
+             x:Class="SeekAndDecode.App.Views.SettingsPageView"
+             x:DataType="vm:SettingsPageViewModel">
+  <UserControl.DataTemplates>
+    <!-- The preset colours of a group or a Field rule (spec/40): they open inside their line -->
+    <DataTemplate DataType="vm:ColorChoiceViewModel">
+      <ItemsControl ItemsSource="{Binding Choices}" IsVisible="{Binding IsOpen}" Margin="12,4,0,8" Width="384" HorizontalAlignment="Left">
+        <ItemsControl.ItemsPanel>
+          <ItemsPanelTemplate>
+            <WrapPanel />
+          </ItemsPanelTemplate>
+        </ItemsControl.ItemsPanel>
+        <ItemsControl.ItemTemplate>
+          <DataTemplate DataType="vm:RuleColorSwatch">
+            <Button Classes="swatch" Classes.selected="{Binding IsSelected}" Background="{Binding Brush}" Margin="0,0,6,6"
+                    ToolTip.Tip="{Binding Name}" AutomationProperties.Name="{Binding Name}"
+                    Command="{Binding $parent[ItemsControl].((vm:ColorChoiceViewModel)DataContext).SelectCommand}" CommandParameter="{Binding}" />
+          </DataTemplate>
+        </ItemsControl.ItemTemplate>
+      </ItemsControl>
+    </DataTemplate>
+    <!-- A rule of the Master group or of a group of Accepted files (spec/40) -->
+    <DataTemplate DataType="vm:AcceptedRuleViewModel">
+      <StackPanel Spacing="6" Margin="0,3">
+        <StackPanel Orientation="Horizontal" Spacing="6">
+          <ComboBox Width="160" ItemsSource="{x:Static vm:MediaRuleViewModel.FieldChoices}" SelectedItem="{Binding SelectedField}" AutomationProperties.Name="Column" />
+          <ComboBox Width="130" ItemsSource="{Binding OperatorChoices}" SelectedItem="{Binding SelectedOperator}" AutomationProperties.Name="Comparison" />
+          <TextBox Width="130" Text="{Binding Value}" PlaceholderText="{Binding ValueHint}" IsVisible="{Binding ShowValue}" AutomationProperties.Name="Value" />
+          <TextBox Width="90" Text="{Binding Value2}" PlaceholderText="to" IsVisible="{Binding ShowValue2}" AutomationProperties.Name="Second value" />
+          <Button Content="Remove" Command="{Binding $parent[ItemsControl].((vm:AcceptedGroupViewModel)DataContext).RemoveRuleCommand}" CommandParameter="{Binding}" />
+        </StackPanel>
+        <TextBlock Text="{Binding ValueError}" Foreground="{StaticResource SadErrorBrush}" TextWrapping="Wrap"
+                   IsVisible="{Binding ValueError, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+      </StackPanel>
+    </DataTemplate>
+  </UserControl.DataTemplates>
+  <UserControl.Styles>
+    <!-- Theme colour swatches (spec/25) -->
+    <Style Selector="Button.swatch">
+      <Setter Property="Template">
+        <ControlTemplate>
+          <Border Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}"
+                  BorderThickness="{TemplateBinding BorderThickness}" CornerRadius="6" />
+        </ControlTemplate>
+      </Setter>
+      <Setter Property="Width" Value="32" />
+      <Setter Property="Height" Value="32" />
+      <Setter Property="Margin" Value="0,0,8,8" />
+      <Setter Property="BorderThickness" Value="2" />
+      <Setter Property="BorderBrush" Value="Transparent" />
+      <Setter Property="Cursor" Value="Hand" />
+    </Style>
+    <Style Selector="Button.swatch:pointerover">
+      <Setter Property="BorderBrush" Value="{StaticResource SadMutedTextBrush}" />
+    </Style>
+    <Style Selector="Button.swatch.selected">
+      <Setter Property="BorderBrush" Value="{StaticResource SadTextBrush}" />
+    </Style>
+    <Style Selector="Button.swatch:focus-visible">
+      <Setter Property="BorderBrush" Value="{StaticResource SadAccentBrush}" />
+    </Style>
+    <Style Selector="TextBlock#NetworkMessage">
+      <Setter Property="Foreground" Value="{StaticResource SadOkBrush}" />
+    </Style>
+    <Style Selector="TextBlock#NetworkMessage.error">
+      <Setter Property="Foreground" Value="{StaticResource SadErrorBrush}" />
+    </Style>
+    <!-- Collapsible settings sections: a heading with an arrow, the content below (no extra frame inside the card) -->
+    <Style Selector="Expander.section">
+      <Setter Property="MinHeight" Value="0" />
+      <Setter Property="Padding" Value="0" />
+      <Setter Property="Background" Value="Transparent" />
+      <Setter Property="BorderThickness" Value="0" />
+      <Setter Property="Template">
+        <ControlTemplate>
+          <StackPanel Spacing="8">
+            <ToggleButton x:Name="SectionHeader" Classes="sectionHeader" MinHeight="0" Padding="0" IsChecked="{TemplateBinding IsExpanded, Mode=TwoWay}"
+                          HorizontalAlignment="Stretch" AutomationProperties.Name="{TemplateBinding Header}">
+              <StackPanel Orientation="Horizontal" Spacing="8">
+                <Path x:Name="SectionArrow" Classes="icon" Width="14" Height="14" Stroke="{StaticResource SadMutedTextBrush}" Data="M9,6 L15,12 L9,18"
+                      VerticalAlignment="Center" />
+                <TextBlock Classes="h2" Text="{TemplateBinding Header}" VerticalAlignment="Center" />
+              </StackPanel>
+            </ToggleButton>
+            <ContentPresenter x:Name="PART_ContentPresenter" Content="{TemplateBinding Content}" IsVisible="{TemplateBinding IsExpanded}" />
+          </StackPanel>
+        </ControlTemplate>
+      </Setter>
+    </Style>
+    <Style Selector="Expander.section:expanded /template/ Path#SectionArrow">
+      <Setter Property="RenderTransform" Value="rotate(90deg)" />
+    </Style>
+    <Style Selector="ToggleButton.sectionHeader">
+      <Setter Property="Cursor" Value="Hand" />
+      <Setter Property="Template">
+        <ControlTemplate>
+          <Border x:Name="HeaderBorder" Background="Transparent" BorderThickness="1" BorderBrush="Transparent" CornerRadius="4" Padding="2">
+            <ContentPresenter Content="{TemplateBinding Content}" HorizontalAlignment="Left" />
+          </Border>
+        </ControlTemplate>
+      </Setter>
+    </Style>
+    <Style Selector="ToggleButton.sectionHeader:focus-visible /template/ Border#HeaderBorder">
+      <Setter Property="BorderBrush" Value="{StaticResource SadAccentBrush}" />
+    </Style>
+    <Style Selector="TextBlock.problem">
+      <Setter Property="Foreground" Value="{StaticResource SadErrorBrush}" />
+    </Style>
+    <Style Selector="ToggleButton.sectionHeader:pointerover Path#SectionArrow">
+      <Setter Property="Stroke" Value="{StaticResource SadTextBrush}" />
+    </Style>
+    <Style Selector="Button.jump">
+      <Setter Property="Background" Value="Transparent" />
+      <Setter Property="BorderThickness" Value="0" />
+      <Setter Property="HorizontalAlignment" Value="Stretch" />
+      <Setter Property="HorizontalContentAlignment" Value="Left" />
+      <Setter Property="Padding" Value="8,4" />
+    </Style>
+    <Style Selector="TextBlock.alert">
+      <Setter Property="Foreground" Value="{StaticResource SadWarningBrush}" />
+    </Style>
+    <Style Selector="Button.swatch:disabled, Border#ThemePreview:disabled">
+      <Setter Property="Opacity" Value="0.35" />
+    </Style>
+  </UserControl.Styles>
+  <Grid ColumnDefinitions="*,Auto">
+  <ScrollViewer x:Name="SettingsScroller">
+    <StackPanel Margin="24,16" Spacing="12" MaxWidth="820" HorizontalAlignment="Left">
+      <TextBlock Classes="h1" Text="Settings" />
+      <TextBlock Classes="muted" TextWrapping="Wrap"
+                 Text="All options are set here and saved automatically. More sections are added together with the features they control." />
+
+      <Border Classes="card" BorderBrush="{StaticResource SadWarningBrush}" IsVisible="{Binding HasLoadNotice}">
+        <TextBlock Text="{Binding LoadNotice}" TextWrapping="Wrap" />
+      </Border>
+
+      <!-- Storage: where the settings live; shown first and highlighted in the theme colour (Windows accent by default), always open -->
+      <Border x:Name="StorageCard" Classes="card" BorderBrush="{Binding ThemeBrush}" BorderThickness="2">
+        <StackPanel Spacing="8">
+          <StackPanel Orientation="Horizontal" Spacing="8">
+            <views:IconPath x:Name="StorageIcon" Classes="icon" Width="18" Height="18" Stroke="{Binding ThemeBrush}" VerticalAlignment="Center"
+                  Data="M12,2 A10,10 0 1 1 11.99,2 Z M12,11 V17 M12,7 V7.5" />
+            <TextBlock Classes="h2" Text="Storage" VerticalAlignment="Center" />
+          </StackPanel>
+          <TextBlock Classes="muted" Text="Files managed by the app, never edit them by hand:" />
+          <Grid ColumnDefinitions="Auto,*" RowDefinitions="Auto,Auto,Auto">
+            <TextBlock Classes="muted" Text="Settings" Margin="0,0,12,4" VerticalAlignment="Center" />
+            <SelectableTextBlock x:Name="SettingsFilePathText" Grid.Column="1" Text="{Binding SettingsFilePath}" TextWrapping="Wrap" FontWeight="SemiBold" Margin="0,0,0,4" />
+            <TextBlock Grid.Row="1" Classes="muted" Text="Analysis cache" Margin="0,0,12,4" VerticalAlignment="Center" />
+            <SelectableTextBlock x:Name="AnalysisCacheFilePathText" Grid.Row="1" Grid.Column="1" Text="{Binding AnalysisCacheFilePath}" TextWrapping="Wrap" FontWeight="SemiBold" Margin="0,0,0,4" />
+            <TextBlock Grid.Row="2" Classes="muted" Text="Watch folders cache" Margin="0,0,12,0" VerticalAlignment="Center" />
+            <SelectableTextBlock x:Name="WatchCacheFilePathText" Grid.Row="2" Grid.Column="1" Text="{Binding WatchCacheFilePath}" TextWrapping="Wrap" FontWeight="SemiBold" />
+          </Grid>
+          <!-- The two Delete buttons share the Auto column, so they have the same width (decision R2-8) -->
+          <Grid x:Name="CacheButtonsGrid" ColumnDefinitions="Auto,12,*" RowDefinitions="Auto,6,Auto" Margin="0,4,0,0">
+            <Button x:Name="DeleteCacheButton" Grid.Row="0" Grid.Column="0" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center"
+                    Content="Delete Cache" Command="{Binding DeleteCacheCommand}"
+                    ToolTip.Tip="{Binding DeleteCacheTip}" ToolTip.ShowOnDisabled="True" />
+            <CheckBox x:Name="SaveAnalysisCacheBox" Grid.Row="0" Grid.Column="2" Content="Save analysis cache" IsChecked="{Binding SaveAnalysisCache}"
+                      ToolTip.Tip="Files with the same path, size and date are not analysed again, also after closing the app. Files in watched folders have their own cache, below." />
+            <Button x:Name="DeleteWatchCacheButton" Grid.Row="2" Grid.Column="0" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center"
+                    Content="Delete Watch Cache" Command="{Binding DeleteWatchCacheCommand}"
+                    ToolTip.Tip="{Binding DeleteWatchCacheTip}" ToolTip.ShowOnDisabled="True" />
+            <CheckBox x:Name="KeepWatchAnalysisBox" Grid.Row="2" Grid.Column="2" Content="Keep the analysis of watched folders between sessions" IsChecked="{Binding KeepWatchAnalysis}"
+                      ToolTip.Tip="Watched folders are read again at every start; with this on, their files with the same path, size and date are not analysed again." />
+          </Grid>
+          <StackPanel Spacing="2" Margin="0,4,0,0">
+            <CheckBox x:Name="AllowOverwritingFilesBox" Content="Allow overwriting files" IsChecked="{Binding AllowOverwritingFiles}"
+                      ToolTip.Tip="When a conversion or a Display Builder save would create a file that already exists, you can choose to replace it. The replaced file is deleted for good. The source of a running or queued conversion is never replaced." />
+            <TextBlock x:Name="AllowOverwritingFilesNote" Classes="muted" TextWrapping="Wrap"
+                       Text="Off: an existing file is never replaced, the new file gets a numbered name, e.g. &quot;clip_2.mov&quot;. On: you are asked before an existing file is replaced, listed files included; the replaced file is deleted for good." />
+          </StackPanel>
+        </StackPanel>
+      </Border>
+
+      <Button x:Name="ToggleAllSectionsButton" Content="{Binding ToggleAllSectionsText}" Command="{Binding ToggleAllSectionsCommand}"
+              HorizontalAlignment="Left" ToolTip.Tip="Collapse or expand every settings section (Storage and Reset always stay open)" />
+
+      <!-- Highlight rules (spec/40) -->
+      <Border x:Name="HighlightRulesCard" Classes="card">
+        <Expander x:Name="HighlightRulesSection" Classes="section" Header="Highlight rules" IsExpanded="{Binding IsHighlightRulesExpanded}">
+          <StackPanel Spacing="8" DataContext="{Binding HighlightRules}" x:DataType="vm:HighlightRulesViewModel">
+            <TextBlock Text="Accepted files" FontWeight="SemiBold" />
+            <TextBlock Classes="muted" TextWrapping="Wrap"
+                       Text="A file belongs to the first group whose rules it matches, and its row takes that colour. Rules on different columns must all match; rules on the same column are alternatives (is HAP, is HAP Alpha: either), except &quot;is not&quot; rules, which must all match. Master group rules apply to every group; a group's own rule on the same column replaces them. Highlighting starts only when a group has a rule of its own: rules in the Master group alone do nothing. Once started, a file in no group is rejected (red). Hold the mouse over a row to read why." />
+            <Border x:Name="MasterGroupCard" DataContext="{Binding Master}" x:DataType="vm:AcceptedGroupViewModel"
+                    BorderBrush="{StaticResource SadPanelBorderBrush}" BorderThickness="1" CornerRadius="4" Padding="10,8">
+              <StackPanel Spacing="6">
+                <TextBlock Text="Master group" FontWeight="SemiBold" />
+                <ItemsControl x:Name="MasterRuleList" ItemsSource="{Binding Rules}" />
+                <Button x:Name="AddMasterRuleButton" Content="Add rule" Command="{Binding AddRuleCommand}" IsEnabled="{Binding CanAddRule}" HorizontalAlignment="Left" />
+              </StackPanel>
+            </Border>
+            <ItemsControl x:Name="AcceptedGroupList" ItemsSource="{Binding Groups}">
+              <ItemsControl.ItemTemplate>
+                <DataTemplate DataType="vm:AcceptedGroupViewModel">
+                  <Border BorderBrush="{StaticResource SadPanelBorderBrush}" BorderThickness="1" CornerRadius="4" Padding="10,8" Margin="0,0,0,8">
+                    <StackPanel Spacing="6">
+                      <StackPanel Orientation="Horizontal" Spacing="6">
+                        <CheckBox Content="On" IsChecked="{Binding IsEnabled}" ToolTip.Tip="Off: the group is ignored and stays in this list" AutomationProperties.Name="Group on" />
+                        <TextBox Width="220" Text="{Binding Name}" PlaceholderText="Group name" MaxLength="{x:Static core:HighlightSettings.MaxGroupNameLength}" AutomationProperties.Name="Group name" />
+                        <ToggleButton IsChecked="{Binding Colors.IsOpen}" Padding="4" ToolTip.Tip="Choose the colour of the rows of this group" AutomationProperties.Name="Group colour">
+                          <Border Width="22" Height="18" CornerRadius="3" Background="{Binding Colors.Selected.Brush}" BorderBrush="{StaticResource SadPanelBorderBrush}" BorderThickness="1" />
+                        </ToggleButton>
+                        <Button Content="Up" IsEnabled="{Binding CanMoveUp}" ToolTip.Tip="Earlier in the list: wins over the groups below it"
+                                Command="{Binding $parent[ItemsControl].((vm:HighlightRulesViewModel)DataContext).MoveGroupUpCommand}" CommandParameter="{Binding}" />
+                        <Button Content="Down" IsEnabled="{Binding CanMoveDown}" ToolTip.Tip="Later in the list"
+                                Command="{Binding $parent[ItemsControl].((vm:HighlightRulesViewModel)DataContext).MoveGroupDownCommand}" CommandParameter="{Binding}" />
+                        <Button Content="Remove group" Command="{Binding $parent[ItemsControl].((vm:HighlightRulesViewModel)DataContext).RemoveGroupCommand}" CommandParameter="{Binding}" />
+                      </StackPanel>
+                      <TextBlock Classes="muted" Text="{Binding StatusText}" TextWrapping="Wrap"
+                                 IsVisible="{Binding StatusText, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                      <ContentControl Content="{Binding Colors}" />
+                      <ItemsControl ItemsSource="{Binding Rules}" />
+                      <Button Content="Add rule" Command="{Binding AddRuleCommand}" IsEnabled="{Binding CanAddRule}" HorizontalAlignment="Left" />
+                    </StackPanel>
+                  </Border>
+                </DataTemplate>
+              </ItemsControl.ItemTemplate>
+            </ItemsControl>
+            <TextBlock x:Name="NoAcceptedGroups" Classes="muted" Text="No groups yet: rows have no colour." IsVisible="{Binding !HasGroups}" />
+            <Button x:Name="AddGroupButton" Content="Add group" Command="{Binding AddGroupCommand}" IsEnabled="{Binding CanAddGroup}" HorizontalAlignment="Left" />
+
+            <TextBlock Text="Field rules" FontWeight="SemiBold" Margin="0,10,0,0" />
+            <TextBlock Classes="muted" TextWrapping="Wrap"
+                       Text="Values in the list are drawn in a neutral colour. A rule draws the matching value of its column in the colour you choose. When several rules match a value, the first one in this list wins. A cell with - or ? is never coloured." />
+            <ItemsControl x:Name="HighlightRuleList" ItemsSource="{Binding Rules}">
+              <ItemsControl.ItemTemplate>
+                <DataTemplate DataType="vm:HighlightRuleViewModel">
+                  <StackPanel Spacing="6" Margin="0,3">
+                    <StackPanel Orientation="Horizontal" Spacing="6">
+                      <ComboBox Width="160" ItemsSource="{x:Static vm:MediaRuleViewModel.FieldChoices}" SelectedItem="{Binding SelectedField}" AutomationProperties.Name="Column" />
+                      <ComboBox Width="130" ItemsSource="{Binding OperatorChoices}" SelectedItem="{Binding SelectedOperator}" AutomationProperties.Name="Comparison" />
+                      <TextBox Width="130" Text="{Binding Value}" PlaceholderText="{Binding ValueHint}" IsVisible="{Binding ShowValue}" AutomationProperties.Name="Value" />
+                      <TextBox Width="90" Text="{Binding Value2}" PlaceholderText="to" IsVisible="{Binding ShowValue2}" AutomationProperties.Name="Second value" />
+                      <ToggleButton IsChecked="{Binding Colors.IsOpen}" Padding="4" ToolTip.Tip="Choose the colour" AutomationProperties.Name="Colour">
+                        <Border Width="22" Height="18" CornerRadius="3" Background="{Binding Colors.Selected.Brush}" BorderBrush="{StaticResource SadPanelBorderBrush}" BorderThickness="1" />
+                      </ToggleButton>
+                      <Button Content="Up" IsEnabled="{Binding CanMoveUp}" ToolTip.Tip="Earlier in the list: wins over the rules below it"
+                              Command="{Binding $parent[ItemsControl].((vm:HighlightRulesViewModel)DataContext).MoveRuleUpCommand}" CommandParameter="{Binding}" />
+                      <Button Content="Down" IsEnabled="{Binding CanMoveDown}" ToolTip.Tip="Later in the list"
+                              Command="{Binding $parent[ItemsControl].((vm:HighlightRulesViewModel)DataContext).MoveRuleDownCommand}" CommandParameter="{Binding}" />
+                      <Button Content="Remove" Command="{Binding $parent[ItemsControl].((vm:HighlightRulesViewModel)DataContext).RemoveRuleCommand}" CommandParameter="{Binding}" />
+                    </StackPanel>
+                    <TextBlock Text="{Binding ValueError}" Foreground="{StaticResource SadErrorBrush}" TextWrapping="Wrap"
+                               IsVisible="{Binding ValueError, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                    <ContentControl Content="{Binding Colors}" />
+                  </StackPanel>
+                </DataTemplate>
+              </ItemsControl.ItemTemplate>
+            </ItemsControl>
+            <TextBlock x:Name="NoHighlightRules" Classes="muted" Text="No rules yet: every value is drawn in the neutral colour." IsVisible="{Binding !HasRules}" />
+            <Button x:Name="AddHighlightRuleButton" Content="Add rule" Command="{Binding AddRuleCommand}" IsEnabled="{Binding CanAddRule}" HorizontalAlignment="Left" />
+          </StackPanel>
+        </Expander>
+      </Border>
+
+      <!-- Filename alerts (spec/45) -->
+      <Border x:Name="FilenameAlertsCard" Classes="card">
+        <Expander x:Name="FilenameAlertsSection" Classes="section" Header="Filename alerts" IsExpanded="{Binding IsFilenameAlertsExpanded}">
+          <StackPanel Spacing="8" DataContext="{Binding FilenameAlerts}" x:DataType="vm:FilenameAlertsViewModel">
+            <TextBlock Classes="muted" TextWrapping="Wrap"
+                       Text="Warn about file names that may cause trouble in other software. Alerts only warn: they never rename, move or change anything by themselves." />
+            <CheckBox x:Name="AlertsEnabledCheck" Content="Enable filename alerts" IsChecked="{Binding Enabled}" />
+            <StackPanel Spacing="8" IsEnabled="{Binding Enabled}">
+              <TextBlock Text="Flag a name that contains" FontWeight="SemiBold" />
+              <CheckBox x:Name="AlertSpacesCheck" Content="Spaces (also at the start or end, and non-breaking spaces)" IsChecked="{Binding CheckSpaces}" />
+              <CheckBox x:Name="AlertNonAsciiCheck" Content="Accents and other non-ASCII characters (accented letters, Cyrillic, CJK, emoji)" IsChecked="{Binding CheckNonAscii}" />
+              <CheckBox x:Name="AlertSymbolsCheck" Content="Symbols that are not allowed" IsChecked="{Binding CheckDisallowedSymbols}" />
+              <StackPanel Orientation="Horizontal" Spacing="8" Margin="28,0,0,0">
+                <TextBlock Text="Allowed symbols" VerticalAlignment="Center" />
+                <TextBox x:Name="AllowedSymbolsBox" Width="180" Text="{Binding AllowedSymbols}" AutomationProperties.Name="Allowed symbols"
+                         ToolTip.Tip="Every character here is allowed in a name, besides letters and digits. Spaces have their own check box." />
+                <Button x:Name="ResetAllowedSymbolsButton" Content="Reset" Command="{Binding ResetAllowedSymbolsCommand}" ToolTip.Tip="Back to . - _" />
+              </StackPanel>
+
+              <TextBlock Text="More checks (off by default)" FontWeight="SemiBold" Margin="0,6,0,0" />
+              <StackPanel Orientation="Horizontal" Spacing="8">
+                <CheckBox x:Name="AlertMaxNameCheck" Content="File name longer than" IsChecked="{Binding CheckMaxNameLength}" />
+                <NumericUpDown x:Name="AlertMaxNameBox" Width="130" Value="{Binding MaxNameLength}" Minimum="1" Maximum="32767"
+                               Increment="1" FormatString="0" IsEnabled="{Binding CheckMaxNameLength}" AutomationProperties.Name="Maximum file name length" />
+                <TextBlock Text="characters" VerticalAlignment="Center" />
+              </StackPanel>
+              <StackPanel Orientation="Horizontal" Spacing="8">
+                <CheckBox x:Name="AlertMaxPathCheck" Content="Full path longer than" IsChecked="{Binding CheckMaxPathLength}" />
+                <NumericUpDown x:Name="AlertMaxPathBox" Width="130" Value="{Binding MaxPathLength}" Minimum="1" Maximum="32767"
+                               Increment="1" FormatString="0" IsEnabled="{Binding CheckMaxPathLength}" AutomationProperties.Name="Maximum full path length" />
+                <TextBlock Text="characters" VerticalAlignment="Center" />
+              </StackPanel>
+              <CheckBox x:Name="AlertFolderNamesCheck" Content="Also check folder names" IsChecked="{Binding CheckFolderNames}" />
+              <Grid ColumnDefinitions="170,*" RowDefinitions="Auto,Auto,Auto" RowSpacing="6">
+                <TextBlock Text="Extra forbidden characters" VerticalAlignment="Center" />
+                <TextBox x:Name="ExtraForbiddenBox" Grid.Column="1" Text="{Binding ExtraForbiddenCharacters}" AutomationProperties.Name="Extra forbidden characters"
+                         ToolTip.Tip="These characters are always flagged, even when they are otherwise allowed." />
+                <TextBlock Grid.Row="1" Text="Regular expression" VerticalAlignment="Center" />
+                <TextBox x:Name="CustomPatternBox" Grid.Row="1" Grid.Column="1" Text="{Binding CustomPattern}" AutomationProperties.Name="Regular expression"
+                         ToolTip.Tip="Advanced: everything this pattern finds in a name is flagged." />
+                <TextBlock x:Name="CustomPatternErrorText" Grid.Row="2" Grid.Column="1" Text="{Binding CustomPatternError}" Foreground="{StaticResource SadErrorBrush}" TextWrapping="Wrap"
+                           IsVisible="{Binding CustomPatternError, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+              </Grid>
+              <TextBlock Text="Alert colour" FontWeight="SemiBold" Margin="0,6,0,0" />
+              <views:RgbPicker x:Name="AlertColorPicker" DataContext="{Binding AlertColorPicker}" />
+            </StackPanel>
+            <TextBlock Text="Test a name" FontWeight="SemiBold" Margin="0,6,0,0" />
+            <TextBox x:Name="TestNameBox" Text="{Binding TestName}" PlaceholderText="Type or paste a file name" AutomationProperties.Name="Test a name" />
+            <TextBlock x:Name="TestResultText" Text="{Binding TestResult}" TextWrapping="Wrap" Classes.alert="{Binding TestHasAlerts}"
+                       IsVisible="{Binding TestResult, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+            <Button x:Name="ResetFilenameAlertsButton" Content="Reset to defaults" Command="{Binding ResetSectionCommand}" HorizontalAlignment="Left"
+                    ToolTip.Tip="Back to the default criteria of this section only" />
+          </StackPanel>
+        </Expander>
+      </Border>
+
+      <!-- Filter fields (spec/30) -->
+      <Border x:Name="FilterFieldsCard" Classes="card">
+        <Expander x:Name="FilterFieldsSection" Classes="section" Header="Filter fields" IsExpanded="{Binding IsFilterFieldsExpanded}">
+          <StackPanel Spacing="8" DataContext="{Binding FilterFields}" x:DataType="vm:FilterFieldsViewModel">
+            <TextBlock Classes="muted" TextWrapping="Wrap"
+                       Text="The fields offered when you add a condition to the filter of the Files page. A saved filter keeps working when one of its fields is turned off." />
+            <ItemsControl x:Name="FilterFieldList" ItemsSource="{Binding Fields}">
+              <ItemsControl.ItemsPanel>
+                <ItemsPanelTemplate>
+                  <WrapPanel />
+                </ItemsPanelTemplate>
+              </ItemsControl.ItemsPanel>
+              <ItemsControl.ItemTemplate>
+                <DataTemplate DataType="vm:FilterFieldItem">
+                  <CheckBox Width="180" Content="{Binding Title}" IsChecked="{Binding IsOn}" IsEnabled="{Binding CanChange}" />
+                </DataTemplate>
+              </ItemsControl.ItemTemplate>
+            </ItemsControl>
+            <Button x:Name="DefaultFilterFieldsButton" Content="Default fields" Command="{Binding DefaultFieldsCommand}" HorizontalAlignment="Left"
+                    ToolTip.Tip="Name, Extension, Resolution, Frame rate, Video codec, Size" />
+          </StackPanel>
+        </Expander>
+      </Border>
+
+      <!-- Versioning (spec/30, decision R5-2): how the Versioning button of the Files page finds the versions of a file -->
+      <Border x:Name="VersioningCard" Classes="card">
+        <Expander x:Name="VersioningSection" Classes="section" Header="Versioning" IsExpanded="{Binding IsVersioningExpanded}">
+          <StackPanel Spacing="8" DataContext="{Binding Versioning}" x:DataType="vm:VersioningViewModel">
+            <TextBlock Classes="muted" TextWrapping="Wrap"
+                       Text="The Versioning button of the Files page looks for files that are versions of one file: a version tag is the suffix begin and a number at the end of the name, optionally followed by one of the suffix ends (clip_v001.mov, clip_v002_frame458.mp4). Files with the same name before the tag are versions of one file, in the same folder unless Across folders is on; a name without a tag is version 0 (clip.png) and the extension does not count. Numbers compare as numbers: v10 comes after v9." />
+            <Grid ColumnDefinitions="Auto,160,*" ColumnSpacing="8" RowSpacing="8" RowDefinitions="Auto,Auto,Auto,Auto,Auto">
+              <TextBlock Text="Suffix begin" VerticalAlignment="Center" />
+              <TextBox x:Name="VersioningSuffixBeginBox" Grid.Column="1" Text="{Binding SuffixBegin}" PlaceholderText="Empty: off" AutomationProperties.Name="Suffix begin"
+                       ToolTip.Tip="The text just before the version number, for example _v. Empty turns Versioning off." />
+              <TextBlock Grid.Row="1" Text="Suffix end" VerticalAlignment="Top" Margin="0,5,0,0" />
+              <StackPanel Grid.Row="1" Grid.Column="1" Grid.ColumnSpan="2" Spacing="6">
+                <ItemsControl x:Name="VersioningSuffixEnds" ItemsSource="{Binding SuffixEnds}">
+                  <ItemsControl.ItemsPanel>
+                    <ItemsPanelTemplate>
+                      <StackPanel Spacing="6" />
+                    </ItemsPanelTemplate>
+                  </ItemsControl.ItemsPanel>
+                  <ItemsControl.ItemTemplate>
+                    <DataTemplate x:DataType="vm:SuffixEndItem">
+                      <StackPanel Orientation="Horizontal" Spacing="8">
+                        <TextBox x:Name="VersioningSuffixEndBox" Width="160" Text="{Binding Text}" PlaceholderText="Empty: removed" AutomationProperties.Name="Suffix end"
+                                 ToolTip.Tip="{x:Static vm:VersioningViewModel.SuffixEndTip}" />
+                        <Button x:Name="RemoveSuffixEndButton" Content="Remove" Command="{Binding RemoveCommand}" ToolTip.Tip="Remove this suffix end" />
+                      </StackPanel>
+                    </DataTemplate>
+                  </ItemsControl.ItemTemplate>
+                </ItemsControl>
+                <Button x:Name="AddSuffixEndButton" Content="Add suffix end" Command="{Binding AddSuffixEndCommand}" IsEnabled="{Binding CanAddSuffixEnd}" HorizontalAlignment="Left"
+                        ToolTip.Tip="Another suffix end: a name may end with one or the other, never with two of them" />
+              </StackPanel>
+              <TextBlock Grid.Row="2" Text="Kept apart" VerticalAlignment="Center" />
+              <TextBox x:Name="VersioningSeparateBox" Grid.Row="2" Grid.Column="1" Grid.ColumnSpan="2" MaxWidth="400" HorizontalAlignment="Left" MinWidth="320"
+                       Text="{Binding SeparateExtensions}" PlaceholderText="Empty: every extension counts as one" AutomationProperties.Name="Extensions kept apart"
+                       ToolTip.Tip="Extensions, for example wav, mp3: these files are versions only of files with the same extension. The other extensions do not count." />
+              <CheckBox x:Name="VersioningAcrossFoldersCheck" Grid.Row="3" Grid.ColumnSpan="3" Content="Across folders" IsChecked="{Binding AcrossFolders}"
+                        ToolTip.Tip="On: files in different folders can be versions of one file. Off: only files in the same folder." />
+              <CheckBox x:Name="VersioningCaseSensitiveCheck" Grid.Row="4" Grid.ColumnSpan="3" Content="Case sensitive" IsChecked="{Binding CaseSensitive}"
+                        ToolTip.Tip="On: the suffixes and the names must have the same capital letters (_V2 is not _v2). Off: capital letters do not count." />
+            </Grid>
+            <TextBlock Text="The Versioning button" FontWeight="SemiBold" Margin="0,6,0,0" />
+            <ComboBox x:Name="VersioningCheckBox" ItemsSource="{x:Static vm:VersioningViewModel.CheckChoices}" SelectedItem="{Binding SelectedCheck}" MinWidth="260"
+                      AutomationProperties.Name="What the Versioning button checks" />
+            <Grid ColumnDefinitions="Auto,240,*" ColumnSpacing="8" Margin="0,6,0,0">
+              <TextBlock Text="Try a name" VerticalAlignment="Center" />
+              <TextBox x:Name="VersioningTryBox" Grid.Column="1" Text="{Binding TryName}" AutomationProperties.Name="Try a file name" />
+              <TextBlock x:Name="VersioningTryText" Grid.Column="2" Classes="muted" Text="{Binding TryResult}" VerticalAlignment="Center" TextWrapping="Wrap" />
+            </Grid>
+            <Button x:Name="ResetVersioningButton" Content="Reset to defaults" Command="{Binding ResetVersioningCommand}" HorizontalAlignment="Left"
+                    ToolTip.Tip="Suffix begin _v, suffix end _frame&lt;n&gt;, wav and mp3 kept apart, same folder only, not case sensitive, check the older versions" />
+          </StackPanel>
+        </Expander>
+      </Border>
+
+      <!-- Slideshow (decision M5e-5): the named presets made on the Slideshow Builder page -->
+      <Border x:Name="SlideshowCard" Classes="card">
+        <Expander x:Name="SlideshowSection" Classes="section" Header="Slideshow" IsExpanded="{Binding IsSlideshowExpanded}">
+          <StackPanel Spacing="8" DataContext="{Binding SlideshowPresets}" x:DataType="vm:SlideshowPresetsViewModel">
+            <TextBlock Classes="muted" TextWrapping="Wrap" Text="Presets of the Slideshow Builder: its Sequence and Output settings. Save them on its page with Presets > Save as preset." />
+            <TextBlock x:Name="NoSlideshowPresetsText" Classes="muted" Text="No presets yet." IsVisible="{Binding !HasPresets}" />
+            <ItemsControl x:Name="SlideshowPresetList" ItemsSource="{Binding Presets}">
+              <ItemsControl.ItemTemplate>
+                <DataTemplate DataType="vm:SlideshowPresetRowViewModel">
+                  <StackPanel Spacing="2" Margin="0,0,0,8">
+                    <StackPanel Orientation="Horizontal" Spacing="8">
+                      <TextBox Width="260" Text="{Binding EditName}" MaxLength="60" AutomationProperties.Name="Preset name" ToolTip.Tip="Type a new name, then Rename" />
+                      <Button Content="Rename" Command="{Binding RenameCommand}" ToolTip.Tip="Give the preset the typed name" />
+                      <Button Content="Delete" Command="{Binding DeleteCommand}" ToolTip.Tip="Delete this preset" />
+                    </StackPanel>
+                    <TextBlock Classes="muted" Text="{Binding Summary}" TextWrapping="Wrap" />
+                    <TextBlock Text="{Binding Error}" Foreground="{StaticResource SadErrorBrush}" IsVisible="{Binding Error, Converter={x:Static ObjectConverters.IsNotNull}}" />
+                  </StackPanel>
+                </DataTemplate>
+              </ItemsControl.ItemTemplate>
+            </ItemsControl>
+          </StackPanel>
+        </Expander>
+      </Border>
+
+      <!-- Network shares (spec/30): password only in Windows Credential Manager -->
+      <Border x:Name="NetworkSharesCard" Classes="card">
+        <Expander x:Name="NetworkSharesSection" Classes="section" Header="Network shares" IsExpanded="{Binding IsNetworkSharesExpanded}">
+          <StackPanel Spacing="8" DataContext="{Binding NetworkShares}" x:DataType="vm:NetworkSharesViewModel">
+            <TextBlock Classes="muted" TextWrapping="Wrap"
+                       Text="User name and password for shared folders that ask for a login (e.g. a NAS at 10.0.10.100). The password is stored only in Windows Credential Manager, encrypted for your Windows user: never in the settings file and never exported. Windows then logs in automatically, at every start, also in Explorer." />
+            <ItemsControl x:Name="NetworkServerList" ItemsSource="{Binding Servers}" IsVisible="{Binding HasServers}">
+              <ItemsControl.ItemTemplate>
+                <DataTemplate DataType="settings:NetworkShareEntry">
+                  <Grid ColumnDefinitions="220,*,Auto,Auto" Margin="0,2">
+                    <TextBlock Text="{Binding Server}" FontWeight="SemiBold" VerticalAlignment="Center" />
+                    <TextBlock Grid.Column="1" Text="{Binding UserName}" Classes="muted" VerticalAlignment="Center" />
+                    <Button Grid.Column="2" Content="Change..." Margin="0,0,8,0" ToolTip.Tip="Change the user name or password"
+                            Command="{Binding $parent[ItemsControl].((vm:NetworkSharesViewModel)DataContext).EditCommand}" CommandParameter="{Binding}" />
+                    <Button Grid.Column="3" Content="Remove" ToolTip.Tip="Remove this server and delete its password from Windows"
+                            Command="{Binding $parent[ItemsControl].((vm:NetworkSharesViewModel)DataContext).RemoveCommand}" CommandParameter="{Binding}" />
+                  </Grid>
+                </DataTemplate>
+              </ItemsControl.ItemTemplate>
+            </ItemsControl>
+            <Grid ColumnDefinitions="Auto,*" RowDefinitions="Auto,Auto,Auto" ColumnSpacing="12" RowSpacing="8" IsEnabled="{Binding !IsBusy}">
+              <TextBlock Text="Server" VerticalAlignment="Center" />
+              <TextBox x:Name="NetworkServerBox" Grid.Column="1" Text="{Binding ServerText}" PlaceholderText="IP address or computer name, e.g. 10.0.10.100 or OFFICE-PC" AutomationProperties.Name="Server"
+                       ToolTip.Tip="IP address or network name of the computer or NAS that shares the folder (the part after \\ in \\OFFICE-PC\share). Use the same form you type when importing: Windows keeps one login per name, so 10.0.10.100 and OFFICE-PC count as two different servers. A pasted \\server\share path is fine: only the server part is kept." />
+              <TextBlock Grid.Row="1" Text="User name" VerticalAlignment="Center" />
+              <TextBox x:Name="NetworkUserBox" Grid.Row="1" Grid.Column="1" Text="{Binding UserText}" PlaceholderText="account on that computer, e.g. user or OFFICE-PC\user" AutomationProperties.Name="User name"
+                       ToolTip.Tip="An account on the computer or NAS that shares the folder, not necessarily your own Windows account. Local account (NAS, home PC): the user name, or COMPUTER\user (e.g. OFFICE-PC\user). Windows PC signed in with a Microsoft account: the account email (name@outlook.com). Company domain: DOMAIN\user or user@company.com." />
+              <TextBlock Grid.Row="2" Text="Password" VerticalAlignment="Center" />
+              <TextBox x:Name="NetworkPasswordBox" Grid.Row="2" Grid.Column="1" Text="{Binding PasswordText}" PasswordChar="&#x25CF;" RevealPassword="False" PlaceholderText="empty: no password"
+                       AutomationProperties.Name="Password" />
+            </Grid>
+            <StackPanel Orientation="Horizontal" Spacing="8" IsEnabled="{Binding !IsBusy}">
+              <Button x:Name="NetworkSaveButton" Content="Save" Classes="accent" Command="{Binding SaveCommand}" />
+              <Button x:Name="NetworkTestButton" Content="Test connection" Command="{Binding TestCommand}"
+                      ToolTip.Tip="Try the typed user name and password; an empty password box means no password (for the user name already saved: its saved password)" />
+              <Button x:Name="NetworkPingButton" Content="Ping connection" Command="{Binding PingCommand}"
+                      ToolTip.Tip="Open a Command Prompt window that pings the server continuously (ping -t). Press Ctrl+C there to stop it." />
+            </StackPanel>
+            <StackPanel x:Name="NetworkBusyIndicator" Orientation="Horizontal" Spacing="8" IsVisible="{Binding IsBusy}">
+              <ProgressBar IsIndeterminate="True" Width="120" VerticalAlignment="Center" />
+              <TextBlock x:Name="NetworkBusyText" Text="{Binding BusyText}" Classes="muted" TextWrapping="Wrap" VerticalAlignment="Center" />
+            </StackPanel>
+            <TextBlock x:Name="NetworkMessage" Text="{Binding Message}" TextWrapping="Wrap"
+                       IsVisible="{Binding Message, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"
+                       Classes.error="{Binding IsMessageError}" />
+            <Separator Margin="0,4" />
+            <StackPanel Orientation="Horizontal" Spacing="8">
+              <CheckBox x:Name="NetworkForceTimeoutCheck" Content="Force analysis timeout on network disks" IsChecked="{Binding ForceAnalysisTimeout}" />
+              <NumericUpDown x:Name="NetworkTimeoutBox" Width="130" Value="{Binding AnalysisTimeoutSeconds}" Minimum="0" Maximum="50" Increment="0.5" FormatString="0.0"
+                             IsEnabled="{Binding ForceAnalysisTimeout}" AutomationProperties.Name="Analysis timeout on network disks in seconds" />
+              <TextBlock Text="seconds" VerticalAlignment="Center" />
+            </StackPanel>
+            <TextBlock x:Name="NetworkTimeoutHint" Classes="muted" TextWrapping="Wrap"
+                       Text="0 to 50 seconds. 0 = no analysis." />
+          </StackPanel>
+        </Expander>
+      </Border>
+
+      <!-- Players and MediaInfo (spec/50) -->
+      <Border x:Name="PlayersCard" Classes="card">
+        <Expander x:Name="PlayersSection" Classes="section" Header="Players and MediaInfo" IsExpanded="{Binding IsPlayersExpanded}">
+          <StackPanel Spacing="8" DataContext="{Binding Players}" x:DataType="vm:PlayersViewModel">
+            <TextBlock Classes="muted" TextWrapping="Wrap"
+                       Text="The programs behind the icons of the Actions column. Nothing has to be set: the bundled mpv plays every file, one window per file, and MediaInfo is the one installed on this PC or, without one, the bundled one." />
+            <TextBlock Text="Default player" FontWeight="SemiBold" />
+            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
+              <TextBox x:Name="DefaultPlayerBox" Text="{Binding DefaultPlayerPath}" PlaceholderText="Empty: the bundled mpv" AutomationProperties.Name="Default player" />
+              <Button x:Name="BrowseDefaultPlayerButton" Grid.Column="1" Content="Browse..." Command="{Binding BrowseDefaultPlayerCommand}" />
+            </Grid>
+            <TextBox x:Name="DefaultPlayerArgumentsBox" Text="{Binding DefaultPlayerArguments}" PlaceholderText="Optional arguments before the file, for example --fullscreen"
+                     IsEnabled="{Binding DefaultPlayerPath, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" AutomationProperties.Name="Arguments of the default player" />
+            <TextBlock x:Name="DefaultPlayerStatusText" Classes="muted" Classes.problem="{Binding IsDefaultPlayerMissing}" Text="{Binding DefaultPlayerStatus}" TextWrapping="Wrap" />
+
+            <TextBlock Text="By file extension" FontWeight="SemiBold" Margin="0,6,0,0" />
+            <ItemsControl x:Name="PlayerOverrideList" ItemsSource="{Binding Overrides}">
+              <ItemsControl.ItemTemplate>
+                <DataTemplate DataType="vm:PlayerOverrideViewModel">
+                  <Grid ColumnDefinitions="80,*,160,Auto,Auto,Auto" RowDefinitions="Auto,Auto" ColumnSpacing="8" Margin="0,0,0,6">
+                    <TextBox Text="{Binding Extension}" PlaceholderText="mov" AutomationProperties.Name="Extension" />
+                    <TextBox Grid.Column="1" Text="{Binding PlayerPath}" PlaceholderText="Empty: the default player" IsEnabled="{Binding IsOn}" AutomationProperties.Name="Player of this extension" />
+                    <TextBox Grid.Column="2" Text="{Binding Arguments}" PlaceholderText="Arguments" IsEnabled="{Binding IsOn}" AutomationProperties.Name="Arguments of this extension" />
+                    <Button Grid.Column="3" Content="Browse..." IsEnabled="{Binding IsOn}"
+                            Command="{Binding $parent[ItemsControl].((vm:PlayersViewModel)DataContext).BrowseOverrideCommand}" CommandParameter="{Binding}" />
+                    <CheckBox Grid.Column="4" Content="Player" IsChecked="{Binding IsOn}" ToolTip.Tip="Off: files of this type have no player action" />
+                    <Button Grid.Column="5" Content="Remove"
+                            Command="{Binding $parent[ItemsControl].((vm:PlayersViewModel)DataContext).RemoveOverrideCommand}" CommandParameter="{Binding}" />
+                    <TextBlock Grid.Row="1" Grid.ColumnSpan="6" Classes="problem" Text="{Binding Status}" TextWrapping="Wrap" Margin="0,4,0,0"
+                               IsVisible="{Binding Status, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                  </Grid>
+                </DataTemplate>
+              </ItemsControl.ItemTemplate>
+            </ItemsControl>
+            <Button x:Name="AddPlayerOverrideButton" Content="Add extension" Command="{Binding AddOverrideCommand}" HorizontalAlignment="Left" />
+
+            <TextBlock Text="MediaInfo" FontWeight="SemiBold" Margin="0,6,0,0" />
+            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
+              <TextBox x:Name="MediaInfoPathBox" Text="{Binding MediaInfoPath}" PlaceholderText="Empty: the installed MediaInfo, otherwise the bundled one" AutomationProperties.Name="MediaInfo program" />
+              <Button x:Name="BrowseMediaInfoButton" Grid.Column="1" Content="Browse..." Command="{Binding BrowseMediaInfoCommand}" />
+            </Grid>
+            <TextBlock x:Name="MediaInfoStatusText" Classes="muted" Classes.problem="{Binding IsMediaInfoMissing}" Text="{Binding MediaInfoStatus}" TextWrapping="Wrap" />
+            <Button x:Name="ResetPlayersButton" Content="Reset to defaults" Command="{Binding ResetPlayersCommand}" HorizontalAlignment="Left"
+                    ToolTip.Tip="The bundled mpv for every file, the installed or bundled MediaInfo" />
+          </StackPanel>
+        </Expander>
+      </Border>
+
+      <!-- Notifications (spec/60 "Completion sound") -->
+      <Border x:Name="NotificationsCard" Classes="card">
+        <Expander x:Name="NotificationsSection" Classes="section" Header="Notifications" IsExpanded="{Binding IsNotificationsExpanded}">
+          <StackPanel Spacing="8" DataContext="{Binding Notifications}" x:DataType="vm:NotificationsViewModel">
+            <TextBlock Classes="muted" TextWrapping="Wrap" Text="Sounds of the Render Queue and of the watched folders. Nothing plays when you only cancelled the jobs." />
+            <CheckBox x:Name="PlayWhenQueueFinishesCheck" Content="Play sound when the queue finishes" IsChecked="{Binding PlayWhenQueueFinishes}"
+                      ToolTip.Tip="Once, when every job has ended. The error sound plays when at least one job failed." />
+            <CheckBox x:Name="PlayAfterEachFileCheck" Content="Play sound after each file" IsChecked="{Binding PlayAfterEachFile}" />
+            <CheckBox x:Name="PlayForWatchedNewFilesCheck" Content="Play sound for new files in watched folders" IsChecked="{Binding PlayForWatchedNewFiles}"
+                      ToolTip.Tip="The New files sound below, when new files arrive in a watched folder." />
+            <Grid ColumnDefinitions="Auto,*,Auto,Auto,Auto" RowDefinitions="Auto,Auto,Auto" ColumnSpacing="8" RowSpacing="8">
+              <TextBlock Text="Success" VerticalAlignment="Center" />
+              <TextBlock x:Name="SuccessSoundText" Grid.Column="1" Text="{Binding SuccessSoundText}" Classes.muted="{Binding !HasCustomSuccess}" VerticalAlignment="Center"
+                         TextTrimming="CharacterEllipsis" ToolTip.Tip="{x:Static vm:NotificationsViewModel.DefaultTip}" />
+              <Button x:Name="SuccessBrowseButton" Grid.Column="2" Content="Browse..." Command="{Binding BrowseSuccessCommand}" ToolTip.Tip="Choose a WAV file" />
+              <Button x:Name="SuccessDefaultButton" Grid.Column="3" Content="Use default sound" Command="{Binding UseDefaultSuccessCommand}" IsEnabled="{Binding HasCustomSuccess}" />
+              <Button x:Name="SuccessTestButton" Grid.Column="4" Content="Test" Command="{Binding TestSuccessCommand}" IsEnabled="{Binding CanTest}" />
+              <TextBlock Grid.Row="1" Text="Error" VerticalAlignment="Center" />
+              <TextBlock x:Name="ErrorSoundText" Grid.Row="1" Grid.Column="1" Text="{Binding ErrorSoundText}" Classes.muted="{Binding !HasCustomError}" VerticalAlignment="Center"
+                         TextTrimming="CharacterEllipsis" ToolTip.Tip="{x:Static vm:NotificationsViewModel.DefaultTip}" />
+              <Button x:Name="ErrorBrowseButton" Grid.Row="1" Grid.Column="2" Content="Browse..." Command="{Binding BrowseErrorCommand}" ToolTip.Tip="Choose a WAV file" />
+              <Button x:Name="ErrorDefaultButton" Grid.Row="1" Grid.Column="3" Content="Use default sound" Command="{Binding UseDefaultErrorCommand}" IsEnabled="{Binding HasCustomError}" />
+              <Button x:Name="ErrorTestButton" Grid.Row="1" Grid.Column="4" Content="Test" Command="{Binding TestErrorCommand}" IsEnabled="{Binding CanTest}" />
+              <TextBlock Grid.Row="2" Text="New files" VerticalAlignment="Center" ToolTip.Tip="New files in watched folders" />
+              <TextBlock x:Name="WatchSoundText" Grid.Row="2" Grid.Column="1" Text="{Binding WatchSoundText}" Classes.muted="{Binding !HasCustomWatch}" VerticalAlignment="Center"
+                         TextTrimming="CharacterEllipsis" ToolTip.Tip="{x:Static vm:NotificationsViewModel.DefaultTip}" />
+              <Button x:Name="WatchSoundBrowseButton" Grid.Row="2" Grid.Column="2" Content="Browse..." Command="{Binding BrowseWatchCommand}" ToolTip.Tip="Choose a WAV file" />
+              <Button x:Name="WatchSoundDefaultButton" Grid.Row="2" Grid.Column="3" Content="Use default sound" Command="{Binding UseDefaultWatchCommand}" IsEnabled="{Binding HasCustomWatch}" />
+              <Button x:Name="WatchSoundTestButton" Grid.Row="2" Grid.Column="4" Content="Test" Command="{Binding TestWatchCommand}" IsEnabled="{Binding CanTest}" />
+            </Grid>
+          </StackPanel>
+        </Expander>
+      </Border>
+
+      <Border x:Name="AppearanceCard" Classes="card">
+        <Expander x:Name="AppearanceSection" Classes="section" Header="Appearance" IsExpanded="{Binding IsAppearanceExpanded}">
+          <StackPanel Spacing="8">
+            <TextBlock Classes="muted" TextWrapping="Wrap"
+                       Text="Theme colour of the sidebar artwork and of the controls: check marks, switches, active buttons, focus lines and selected rows. Very light or dark colours are adjusted just enough to stay readable. Changes apply immediately." />
+            <RadioButton x:Name="ThemeAccentOption" GroupName="themeMode" Content="Follow Windows accent colour" IsChecked="{Binding IsAccentTheme}" />
+            <RadioButton x:Name="ThemeCustomOption" GroupName="themeMode" Content="Custom colour" IsChecked="{Binding IsCustomTheme}" />
+            <StackPanel Spacing="6" Margin="28,0,0,0" IsEnabled="{Binding IsCustomTheme}">
+              <ItemsControl x:Name="ThemeSwatches" ItemsSource="{Binding Swatches}">
+                <ItemsControl.ItemsPanel>
+                  <ItemsPanelTemplate>
+                    <WrapPanel />
+                  </ItemsPanelTemplate>
+                </ItemsControl.ItemsPanel>
+                <ItemsControl.ItemTemplate>
+                  <DataTemplate DataType="vm:ThemeSwatch">
+                    <Button Classes="swatch" Classes.selected="{Binding IsSelected}" Background="{Binding Brush}"
+                            ToolTip.Tip="{Binding Label}" AutomationProperties.Name="{Binding Name}"
+                            Command="{Binding $parent[ItemsControl].((vm:SettingsPageViewModel)DataContext).SelectSwatchCommand}"
+                            CommandParameter="{Binding}" />
+                  </DataTemplate>
+                </ItemsControl.ItemTemplate>
+              </ItemsControl>
+              <StackPanel Orientation="Horizontal" Spacing="8">
+                <TextBlock Text="Hex" VerticalAlignment="Center" />
+                <TextBox x:Name="ThemeHexBox" Width="120" Text="{Binding CustomHex}" AutomationProperties.Name="Custom colour hex" />
+                <Border x:Name="ThemePreview" Width="28" Height="28" CornerRadius="4" Background="{Binding CustomPreview}"
+                        BorderBrush="{StaticResource SadPanelBorderBrush}" BorderThickness="1" />
+                <TextBlock x:Name="ThemeHexError" Text="{Binding CustomHexError}" IsVisible="{Binding HasCustomHexError}"
+                           Foreground="{StaticResource SadErrorBrush}" VerticalAlignment="Center" TextWrapping="Wrap" />
+              </StackPanel>
+            </StackPanel>
+          </StackPanel>
+        </Expander>
+      </Border>
+
+      <Border x:Name="ResetCard" Classes="card">
+        <StackPanel Spacing="8">
+          <TextBlock Classes="h2" Text="Reset" />
+          <TextBlock Classes="muted" TextWrapping="Wrap" Text="Restore every setting to its default value. The previous settings are kept as a backup copy." />
+          <Button x:Name="ResetButton" Content="Reset to defaults..." Command="{Binding AskResetCommand}" IsVisible="{Binding !IsConfirmingReset}" />
+          <StackPanel Orientation="Horizontal" Spacing="8" IsVisible="{Binding IsConfirmingReset}">
+            <TextBlock Text="Reset all settings now?" VerticalAlignment="Center" />
+            <Button x:Name="ConfirmResetButton" Content="Reset" Classes="accent" Command="{Binding ConfirmResetCommand}" />
+            <Button Content="Cancel" Command="{Binding CancelResetCommand}" />
+          </StackPanel>
+          <TextBlock Text="{Binding StatusMessage}" IsVisible="{Binding StatusMessage, Converter={x:Static ObjectConverters.IsNotNull}}"
+                     Foreground="{StaticResource SadOkBrush}" TextWrapping="Wrap" />
+        </StackPanel>
+      </Border>
+    </StackPanel>
+  </ScrollViewer>
+  <!-- Jump straight to a section (user 2026-11-05) -->
+  <StackPanel x:Name="SectionMenu" Grid.Column="1" Width="160" Margin="0,24,16,0" Spacing="2">
+    <TextBlock Classes="muted" Text="Go to" Margin="8,0,0,6" />
+    <Button Classes="jump" Content="Storage" Tag="StorageCard" Click="OnJumpClick" />
+    <Button Classes="jump" Content="Highlight rules" Tag="HighlightRulesCard" Click="OnJumpClick" />
+    <Button Classes="jump" Content="Filename alerts" Tag="FilenameAlertsCard" Click="OnJumpClick" />
+    <Button Classes="jump" Content="Filter fields" Tag="FilterFieldsCard" Click="OnJumpClick" />
+    <Button Classes="jump" Content="Versioning" Tag="VersioningCard" Click="OnJumpClick" />
+    <Button Classes="jump" Content="Slideshow" Tag="SlideshowCard" Click="OnJumpClick" />
+    <Button Classes="jump" Content="Network shares" Tag="NetworkSharesCard" Click="OnJumpClick" />
+    <Button Classes="jump" Content="Players and MediaInfo" Tag="PlayersCard" Click="OnJumpClick" />
+    <Button Classes="jump" Content="Notifications" Tag="NotificationsCard" Click="OnJumpClick" />
+    <Button Classes="jump" Content="Appearance" Tag="AppearanceCard" Click="OnJumpClick" />
+    <Button Classes="jump" Content="Reset" Tag="ResetCard" Click="OnJumpClick" />
+  </StackPanel>
+  </Grid>
+</UserControl>

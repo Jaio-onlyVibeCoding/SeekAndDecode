@@ -1,0 +1,75 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:SeekAndDecode.App.ViewModels"
+             x:Class="SeekAndDecode.App.Views.PixelmapStatusPanels"
+             x:DataType="vm:PixelmapToolViewModel">
+  <!-- Pixelmap Builder (spec/55, spec/56): the Yes / No question, the "file exists" question, the "name was taken" panel and the save progress,
+       above the preview of both tools so they are always in sight -->
+  <StackPanel Spacing="4">
+    <Border x:Name="ConfirmPanel" Classes="noticeBar warning" BorderThickness="1" CornerRadius="4" Padding="8,4" Margin="0,0,0,6" IsVisible="{Binding IsConfirming}">
+      <DockPanel>
+        <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Spacing="6">
+          <Button x:Name="ConfirmYesButton" Content="Yes" Classes="accent" Command="{Binding ConfirmYesCommand}" />
+          <Button x:Name="ConfirmNoButton" Content="No" Command="{Binding ConfirmNoCommand}" />
+        </StackPanel>
+        <TextBlock Text="{Binding ConfirmQuestion}" TextWrapping="Wrap" FontSize="11" VerticalAlignment="Center" />
+      </DockPanel>
+    </Border>
+    <Border x:Name="ConflictPanel" Classes="noticeBar warning" BorderThickness="1" CornerRadius="4" Padding="8,4" Margin="0,0,0,6" IsVisible="{Binding IsAskingConflict}">
+      <DockPanel>
+        <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Spacing="6">
+          <CheckBox x:Name="ApplyToAllBox" Content="Apply to all" Padding="5,0,0,0" IsChecked="{Binding ApplyToAll}" VerticalAlignment="Center" />
+          <Button x:Name="ConflictOverwriteButton" Content="Overwrite" Command="{Binding ConflictOverwriteCommand}" IsVisible="{Binding IsOverwriteOffered}"
+                  ToolTip.Tip="Replace the existing file; it is deleted for good" />
+          <Button x:Name="ConflictRenameButton" Content="Rename" Command="{Binding ConflictRenameCommand}" ToolTip.Tip="Save with a free name: name_2.png and so on" />
+          <Button x:Name="ConflictSkipButton" Content="Skip" Command="{Binding ConflictSkipCommand}" />
+        </StackPanel>
+        <TextBlock Text="{Binding ConflictQuestion}" TextWrapping="Wrap" FontSize="11" VerticalAlignment="Center" />
+      </DockPanel>
+    </Border>
+    <!-- A PNG saved with a new name because its own was taken (decision R3-1): stays until Close or the next save -->
+    <Border x:Name="RenamedSavesPanel" Classes="noticeBar warning" BorderThickness="1" CornerRadius="4" Padding="10,6" Margin="0,0,0,6" IsVisible="{Binding HasRenamedSaves}">
+      <DockPanel>
+        <Button x:Name="RenamedSavesCloseButton" DockPanel.Dock="Right" Content="Close" Command="{Binding CloseRenamedSavesCommand}" VerticalAlignment="Top" />
+        <!-- Columns: label, existing name, label, name used; the folder on its own line (decision R3-1) -->
+        <StackPanel Spacing="4" Grid.IsSharedSizeScope="True">
+          <TextBlock x:Name="RenamedSavesTitleText" Text="{Binding RenamedSavesTitle}" FontWeight="SemiBold" Foreground="{StaticResource SadWarningBrush}" TextWrapping="Wrap" />
+          <ItemsControl x:Name="RenamedSavesList" ItemsSource="{Binding RenamedSaves}">
+            <ItemsControl.ItemTemplate>
+              <DataTemplate x:DataType="vm:RenamedSave">
+                <Grid ColumnSpacing="8">
+                  <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="Auto" SharedSizeGroup="RenamedLabel" />
+                    <ColumnDefinition Width="Auto" SharedSizeGroup="RenamedTaken" />
+                    <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="*" />
+                  </Grid.ColumnDefinitions>
+                  <TextBlock Classes="muted" Text="Exists" FontSize="11" VerticalAlignment="Center" />
+                  <SelectableTextBlock Grid.Column="1" Text="{Binding Taken}" FontSize="11" VerticalAlignment="Center" />
+                  <TextBlock Grid.Column="2" Classes="muted" Text="Saved as" FontSize="11" VerticalAlignment="Center" />
+                  <SelectableTextBlock Grid.Column="3" Text="{Binding Saved}" FontSize="11" FontWeight="SemiBold" VerticalAlignment="Center" />
+                </Grid>
+              </DataTemplate>
+            </ItemsControl.ItemTemplate>
+          </ItemsControl>
+          <Grid ColumnSpacing="8">
+            <Grid.ColumnDefinitions>
+              <ColumnDefinition Width="Auto" SharedSizeGroup="RenamedLabel" />
+              <ColumnDefinition Width="*" />
+            </Grid.ColumnDefinitions>
+            <TextBlock Classes="muted" Text="Folder" FontSize="11" />
+            <SelectableTextBlock x:Name="RenamedSavesFolderText" Grid.Column="1" Text="{Binding RenamedSavesFolder}" FontSize="11" TextWrapping="Wrap" />
+          </Grid>
+          <TextBlock x:Name="RenamedSavesReasonText" Text="{Binding RenamedSavesReason}" FontSize="11" TextWrapping="Wrap" />
+        </StackPanel>
+      </DockPanel>
+    </Border>
+    <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8" IsVisible="{Binding IsExporting}" Margin="0,0,0,6">
+      <StackPanel Spacing="3">
+        <TextBlock x:Name="ExportStatusText" Text="{Binding ExportStatus}" FontSize="11" />
+        <ProgressBar Value="{Binding ExportProgress}" Minimum="0" Maximum="100" Height="4" MinWidth="0" />
+      </StackPanel>
+      <Button Grid.Column="1" Content="Cancel" Command="{Binding CancelExportCommand}" VerticalAlignment="Center" />
+    </Grid>
+  </StackPanel>
+</UserControl>

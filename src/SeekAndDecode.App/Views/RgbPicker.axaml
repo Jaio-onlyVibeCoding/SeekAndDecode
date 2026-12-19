@@ -1,0 +1,35 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:SeekAndDecode.App.ViewModels"
+             x:Class="SeekAndDecode.App.Views.RgbPicker"
+             x:DataType="vm:RgbPickerViewModel">
+  <!-- RGB colour picker (spec/40): numbers, sliders, hex field and a live preview -->
+  <StackPanel Spacing="6">
+    <ItemsControl ItemsSource="{Binding Channels}">
+      <ItemsControl.ItemTemplate>
+        <DataTemplate DataType="vm:RgbChannel">
+          <Grid ColumnDefinitions="20,240,130" ColumnSpacing="8" Margin="0,1">
+            <TextBlock Text="{Binding Label}" VerticalAlignment="Center" FontWeight="SemiBold" />
+            <Slider Grid.Column="1" Minimum="0" Maximum="255" Value="{Binding Value}" VerticalAlignment="Center"
+                    AutomationProperties.Name="{Binding Label}" />
+            <NumericUpDown Grid.Column="2" VerticalAlignment="Center" Minimum="0" Maximum="255" Increment="1" FormatString="0" Value="{Binding BoxValue}"
+                           AutomationProperties.Name="{Binding Label}" />
+          </Grid>
+        </DataTemplate>
+      </ItemsControl.ItemTemplate>
+    </ItemsControl>
+    <StackPanel Orientation="Horizontal" Spacing="8">
+      <TextBlock Text="Hex" VerticalAlignment="Center" />
+      <TextBox x:Name="PickerHexBox" Width="110" Text="{Binding Hex}" AutomationProperties.Name="Colour hex" />
+      <Border x:Name="PickerPreview" Width="28" Height="28" CornerRadius="4" Background="{Binding Preview}"
+              BorderBrush="{StaticResource SadPanelBorderBrush}" BorderThickness="1" ToolTip.Tip="Preview" />
+      <Border Background="{StaticResource SadWindowBrush}" CornerRadius="4" Padding="8,4" VerticalAlignment="Center" ToolTip.Tip="How the text looks in the list">
+        <TextBlock x:Name="PickerSampleText" Text="Sample text" FontWeight="SemiBold" Foreground="{Binding Preview}" />
+      </Border>
+    </StackPanel>
+    <TextBlock x:Name="PickerHexError" Text="{Binding HexError}" Foreground="{StaticResource SadErrorBrush}" TextWrapping="Wrap"
+               IsVisible="{Binding HexError, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+    <TextBlock x:Name="PickerContrastWarning" Text="{Binding ContrastWarning}" Foreground="{StaticResource SadWarningBrush}" TextWrapping="Wrap"
+               IsVisible="{Binding ContrastWarning, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+  </StackPanel>
+</UserControl>

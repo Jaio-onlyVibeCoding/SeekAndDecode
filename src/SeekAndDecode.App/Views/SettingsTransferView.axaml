@@ -1,0 +1,148 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:SeekAndDecode.App.ViewModels"
+             xmlns:views="using:SeekAndDecode.App.Views"
+             x:Class="SeekAndDecode.App.Views.SettingsTransferView"
+             x:DataType="vm:SettingsTransferViewModel">
+  <!-- File > Export / Import settings (spec/10, decisions M6-1 .. M6-5): busy line, the groups with check boxes, Yes / No, summary, messages -->
+  <UserControl.Styles>
+    <Style Selector="CheckBox.importItem">
+      <Setter Property="MinHeight" Value="0" />
+      <Setter Property="Padding" Value="6,0,0,0" />
+    </Style>
+    <Style Selector="TextBlock.new">
+      <Setter Property="Foreground" Value="{DynamicResource SadAccentTextBrush}" />
+    </Style>
+    <Style Selector="TextBlock.same">
+      <Setter Property="Foreground" Value="{StaticResource SadMutedTextBrush}" />
+    </Style>
+  </UserControl.Styles>
+  <Border Classes="card" MaxWidth="760" MaxHeight="620" HorizontalAlignment="Center" VerticalAlignment="Center" Margin="16">
+
+    <DockPanel>
+      <TextBlock DockPanel.Dock="Top" x:Name="TransferTitle" Classes="h1" Text="{Binding Title}" Margin="0,0,0,10" />
+
+      <!-- Busy: what runs, never a frozen look -->
+      <StackPanel DockPanel.Dock="Top" x:Name="TransferBusy" Spacing="8" IsVisible="{Binding IsBusy}" Focusable="True">
+        <ProgressBar IsIndeterminate="True" Width="260" HorizontalAlignment="Left" />
+        <TextBlock x:Name="TransferBusyText" Text="{Binding BusyText}" />
+      </StackPanel>
+
+      <!-- A result or a problem -->
+      <StackPanel DockPanel.Dock="Top" x:Name="TransferMessage" Spacing="12" IsVisible="{Binding IsMessage}">
+        <SelectableTextBlock x:Name="TransferMessageText" Text="{Binding MessageText}" TextWrapping="Wrap"
+                             Foreground="{Binding IsError, Converter={x:Static views:BoolBrushes.ErrorOrText}}" />
+        <Button x:Name="TransferMessageClose" Content="Close" Classes="accent" HorizontalAlignment="Right" Command="{Binding CloseCommand}"
+                IsDefault="True" IsCancel="True" />
+      </StackPanel>
+
+      <!-- After the import -->
+      <DockPanel DockPanel.Dock="Top" x:Name="TransferSummary" IsVisible="{Binding IsSummary}">
+        <StackPanel DockPanel.Dock="Bottom" Orientation="Horizontal" Spacing="8" HorizontalAlignment="Right" Margin="0,12,0,0">
+          <Button x:Name="UndoImportButton" Content="Undo import" Command="{Binding UndoImportCommand}"
+                  ToolTip.Tip="Put back the settings as they were just before this import" />
+          <Button x:Name="OpenSettingsButton" Content="Open Settings" Command="{Binding OpenSettingsCommand}" IsVisible="{Binding HasPathProblems}" />
+          <Button x:Name="SummaryCloseButton" Content="Close" Classes="accent" Command="{Binding CloseCommand}" IsDefault="True" IsCancel="True" />
+        </StackPanel>
+        <TextBlock DockPanel.Dock="Top" x:Name="ImportSummaryText" Text="{Binding SummaryText}" TextWrapping="Wrap" Margin="0,0,0,8" />
+        <Border Background="{StaticResource SadWindowBrush}" CornerRadius="4" Padding="8" IsVisible="{Binding HasPathProblems}">
+          <ScrollViewer MaxHeight="300">
+            <ItemsControl x:Name="PathProblemList" ItemsSource="{Binding PathProblems}">
+              <ItemsControl.ItemTemplate>
+                <DataTemplate x:DataType="x:String">
+                  <SelectableTextBlock Text="{Binding}" TextWrapping="Wrap" Foreground="{StaticResource SadWarningBrush}" Margin="0,2" />
+                </DataTemplate>
+              </ItemsControl.ItemTemplate>
+            </ItemsControl>
+          </ScrollViewer>
+        </Border>
+      </DockPanel>
+
+      <!-- Choose what to import -->
+      <DockPanel x:Name="TransferChoose" IsVisible="{Binding ShowGroups}">
+        <TextBlock DockPanel.Dock="Top" x:Name="ImportFileText" Text="{Binding FilePath}" Classes="muted" FontSize="11" TextTrimming="CharacterEllipsis"
+                   ToolTip.Tip="{Binding FilePath}" />
+        <TextBlock DockPanel.Dock="Top" Text="Checked settings replace those of this PC; a checked rule, preset, filter, server or folder is added, or replaces the one with the same name. Everything unchecked stays as it is."
+                   TextWrapping="Wrap" Margin="0,4,0,8" />
+
+        <!-- Footer: Check all / Uncheck all, count, Import and Cancel; or the Yes / No question -->
+        <Panel DockPanel.Dock="Bottom" Margin="0,12,0,0">
+          <DockPanel IsVisible="{Binding IsChoosing}">
+            <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Spacing="8">
+              <Button x:Name="ApplyImportButton" Content="Import" Classes="accent" Command="{Binding ApplyImportCommand}" IsDefault="True" />
+              <Button x:Name="CancelImportButton" Content="Cancel" Command="{Binding CloseCommand}" IsCancel="True" />
+            </StackPanel>
+            <StackPanel Orientation="Horizontal" Spacing="8">
+              <Button x:Name="ToggleAllImportGroupsButton" Content="{Binding ToggleAllGroupsText}" Command="{Binding ToggleAllGroupsCommand}"
+                      ToolTip.Tip="Open or close the settings of every group" />
+              <Button x:Name="CheckAllImportButton" Content="Check all" Command="{Binding CheckAllCommand}"
+                      ToolTip.Tip="Check every setting (Allow overwriting files stays as it is)" />
+              <Button x:Name="UncheckAllImportButton" Content="Uncheck all" Command="{Binding UncheckAllCommand}" />
+              <TextBlock x:Name="ImportCountText" VerticalAlignment="Center" Classes="muted"
+                         Text="{Binding CheckedCount, StringFormat='{}{0} checked'}" />
+            </StackPanel>
+          </DockPanel>
+          <Border x:Name="ImportConfirm" IsVisible="{Binding IsConfirming}" Background="{StaticResource SadWarningTintBrush}" CornerRadius="4" Padding="10,8">
+            <DockPanel>
+              <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Spacing="8" Margin="12,0,0,0">
+                <Button x:Name="ConfirmImportButton" Content="Yes" Classes="accent" Command="{Binding ConfirmImportCommand}" IsDefault="True" />
+                <Button x:Name="CancelConfirmButton" Content="No" Command="{Binding CancelConfirmCommand}" IsCancel="True" />
+              </StackPanel>
+              <TextBlock x:Name="ImportConfirmText" Text="{Binding ConfirmText}" TextWrapping="Wrap" VerticalAlignment="Center" />
+            </DockPanel>
+          </Border>
+        </Panel>
+
+        <Border Background="{StaticResource SadWindowBrush}" CornerRadius="4" Padding="6" IsHitTestVisible="{Binding IsChoosing}">
+          <ScrollViewer x:Name="ImportGroupsScroller">
+            <ItemsControl x:Name="ImportGroupList" ItemsSource="{Binding Groups}">
+              <ItemsControl.ItemTemplate>
+                <DataTemplate x:DataType="vm:SettingsImportGroupViewModel">
+                  <StackPanel Margin="0,1">
+                    <DockPanel>
+                      <Button DockPanel.Dock="Left" Padding="4" Background="Transparent" BorderThickness="0" Width="24" Height="24" MinWidth="0" Command="{Binding ToggleExpandedCommand}"
+                              ToolTip.Tip="{Binding ExpandTip}" AutomationProperties.Name="{Binding Title}">
+                        <Panel>
+                          <views:IconPath Classes="icon" Width="10" Height="10" Data="M3,1 L8,5 L3,9" IsVisible="{Binding !IsExpanded}"
+                                          Stroke="{StaticResource SadMutedTextBrush}" />
+                          <views:IconPath Classes="icon" Width="10" Height="10" Data="M1,3 L5,8 L9,3" IsVisible="{Binding IsExpanded}"
+                                          Stroke="{StaticResource SadMutedTextBrush}" />
+                        </Panel>
+                      </Button>
+                      <TextBlock DockPanel.Dock="Right" Text="{Binding CountText}" Classes="muted" FontSize="11" VerticalAlignment="Center" Margin="8,0" />
+                      <CheckBox Classes="importItem" IsChecked="{Binding IsChecked}" IsThreeState="False">
+                        <TextBlock Text="{Binding Title}" FontWeight="SemiBold" />
+                      </CheckBox>
+                    </DockPanel>
+                    <ItemsControl ItemsSource="{Binding Items}" IsVisible="{Binding IsExpanded}" Margin="30,2,0,6">
+                      <ItemsControl.ItemTemplate>
+                        <DataTemplate x:DataType="vm:SettingsImportItemViewModel">
+                          <StackPanel>
+                            <TextBlock Text="{Binding Heading}" IsVisible="{Binding HasHeading}" Classes="muted" FontSize="11" FontWeight="SemiBold" Margin="0,6,0,2" />
+                            <DockPanel Margin="0,1">
+                              <CheckBox DockPanel.Dock="Left" Classes="importItem" IsChecked="{Binding IsChecked}" VerticalAlignment="Top" Margin="0,0,6,0" />
+                              <StackPanel>
+                                <WrapPanel ItemSpacing="8">
+                                  <TextBlock Text="{Binding Title}" Classes.same="{Binding IsSame}" TextWrapping="Wrap" />
+                                  <TextBlock Text="{Binding Tag}" IsVisible="{Binding HasTag}" FontSize="11" VerticalAlignment="Center"
+                                             Classes="muted" Classes.new="{Binding IsNew}" />
+                                </WrapPanel>
+                                <TextBlock Text="{Binding Detail}" IsVisible="{Binding HasDetail}" Classes="muted" FontSize="11" TextWrapping="Wrap" />
+                                <TextBlock IsVisible="{Binding HasWarning}" Foreground="{StaticResource SadWarningBrush}" FontSize="11" TextWrapping="Wrap"
+                                           Text="Existing files may then be replaced. Never checked by itself: check it here if you want it." />
+                              </StackPanel>
+                            </DockPanel>
+                          </StackPanel>
+                        </DataTemplate>
+                      </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                  </StackPanel>
+                </DataTemplate>
+              </ItemsControl.ItemTemplate>
+            </ItemsControl>
+          </ScrollViewer>
+        </Border>
+      </DockPanel>
+    </DockPanel>
+  </Border>
+</UserControl>

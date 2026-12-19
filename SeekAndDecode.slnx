@@ -1,0 +1,13 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/SeekAndDecode.App/SeekAndDecode.App.csproj" />
+    <Project Path="src/SeekAndDecode.Core/SeekAndDecode.Core.csproj" />
+    <Project Path="src/SeekAndDecode.Infrastructure/SeekAndDecode.Infrastructure.csproj" />
+    <Project Path="src/SeekAndDecode.Payload/SeekAndDecode.Payload.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/SeekAndDecode.Core.Tests/SeekAndDecode.Core.Tests.csproj" />
+    <Project Path="tests/SeekAndDecode.Integration.Tests/SeekAndDecode.Integration.Tests.csproj" />
+    <Project Path="tests/SeekAndDecode.UI.Tests/SeekAndDecode.UI.Tests.csproj" />
+  </Folder>
+</Solution>

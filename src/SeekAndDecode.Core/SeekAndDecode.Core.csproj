@@ -1,0 +1,6 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Pure logic: no UI, no I/O (spec/10). -->
+  <PropertyGroup>
+    <RootNamespace>SeekAndDecode.Core</RootNamespace>
+  </PropertyGroup>
+</Project>

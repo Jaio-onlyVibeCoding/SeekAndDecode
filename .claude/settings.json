@@ -1,0 +1,79 @@
+{
+  "$schema": "https://json.schemastore.org/claude-code-settings.json",
+  "permissions": {
+    "allow": [
+      "Bash(dotnet build *)",
+      "Bash(dotnet test *)",
+      "Bash(dotnet restore *)",
+      "Bash(dotnet publish *)",
+      "Bash(dotnet format *)",
+      "Bash(dotnet --version)",
+      "Bash(dotnet --list-sdks)",
+      "Bash(dotnet --info)",
+      "Bash(git status *)",
+      "Bash(git diff *)",
+      "Bash(git log *)",
+      "Bash(git show *)",
+      "Bash(git add *)",
+      "Bash(git commit *)",
+      "Bash(git init *)",
+      "Bash(git branch *)",
+      "Bash(git switch *)",
+      "Bash(powershell -NoProfile -ExecutionPolicy Bypass -File scripts/*)",
+      "Bash(powershell -NoProfile -ExecutionPolicy Bypass -File tests/*)",
+      "Bash(tools/ffmpeg/ffmpeg.exe *)",
+      "Bash(tools/ffmpeg/ffprobe.exe *)",
+      "PowerShell(dotnet build *)",
+      "PowerShell(dotnet test *)",
+      "PowerShell(dotnet restore *)",
+      "PowerShell(dotnet publish *)",
+      "PowerShell(dotnet format *)",
+      "PowerShell(dotnet --version)",
+      "PowerShell(dotnet --list-sdks)",
+      "PowerShell(dotnet --info)",
+      "PowerShell(git status *)",
+      "PowerShell(git diff *)",
+      "PowerShell(git log *)",
+      "PowerShell(git show *)",
+      "PowerShell(git add *)",
+      "PowerShell(git commit *)",
+      "PowerShell(git init *)",
+      "PowerShell(git branch *)",
+      "PowerShell(git switch *)",
+      "PowerShell(powershell -NoProfile -ExecutionPolicy Bypass -File scripts/*)",
+      "PowerShell(powershell -NoProfile -ExecutionPolicy Bypass -File tests/*)",
+      "PowerShell(tools\\ffmpeg\\ffmpeg.exe *)",
+      "PowerShell(tools\\ffmpeg\\ffprobe.exe *)"
+    ],
+    "ask": [
+      "Bash(git checkout *)",
+      "PowerShell(git checkout *)",
+      "Bash(rm -r *)",
+      "PowerShell(Remove-Item *-Recurse*)"
+    ],
+    "deny": [
+      "Bash(git push *)",
+      "PowerShell(git push *)",
+      "Bash(git reset --hard *)",
+      "PowerShell(git reset --hard *)",
+      "Bash(git clean *)",
+      "PowerShell(git clean *)",
+      "Bash(rm -rf *)",
+      "Read(**/.env)",
+      "Read(**/*.pfx)"
+    ]
+  },
+  "hooks": {
+    "Stop": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "powershell -NoProfile -ExecutionPolicy Bypass -File \"${CLAUDE_PROJECT_DIR}/scripts/hooks/stop-verify.ps1\"",
+            "timeout": 300
+          }
+        ]
+      }
+    ]
+  }
+}

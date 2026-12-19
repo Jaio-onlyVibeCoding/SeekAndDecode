@@ -1,0 +1,48 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:SeekAndDecode.App.ViewModels"
+             x:Class="SeekAndDecode.App.Views.DiagnosticsPageView"
+             x:DataType="vm:DiagnosticsPageViewModel">
+  <ScrollViewer>
+    <StackPanel Margin="32,24" Spacing="16" MaxWidth="980" HorizontalAlignment="Left">
+      <TextBlock Classes="h1" Text="Diagnostics" />
+      <StackPanel Orientation="Horizontal" Spacing="8">
+        <Button x:Name="RunSelfCheckButton" Content="Run self-check again" Command="{Binding RunSelfCheckCommand}" IsEnabled="{Binding !IsChecking}" />
+        <Button Content="Open logs folder" Command="{Binding OpenLogsFolderCommand}" />
+        <Button Content="Open data folder" Command="{Binding OpenDataFolderCommand}" />
+      </StackPanel>
+      <StackPanel x:Name="SelfCheckBusyIndicator" Orientation="Horizontal" Spacing="8" IsVisible="{Binding IsChecking}">
+        <ProgressBar IsIndeterminate="True" Width="120" VerticalAlignment="Center" />
+        <TextBlock Classes="muted" Text="Checking ffmpeg (extracting it first if needed)..." VerticalAlignment="Center" />
+      </StackPanel>
+
+      <Border Classes="card" BorderBrush="{StaticResource SadErrorBrush}" IsVisible="{Binding HasProblems}">
+        <StackPanel Spacing="6">
+          <TextBlock Classes="h2" Text="Problems found" Foreground="{StaticResource SadErrorBrush}" />
+          <ItemsControl ItemsSource="{Binding Problems}">
+            <ItemsControl.ItemTemplate>
+              <DataTemplate x:DataType="x:String">
+                <TextBlock Text="{Binding}" TextWrapping="Wrap" Margin="0,2" />
+              </DataTemplate>
+            </ItemsControl.ItemTemplate>
+          </ItemsControl>
+        </StackPanel>
+      </Border>
+
+      <Border Classes="card">
+        <ItemsControl x:Name="DiagnosticRows" ItemsSource="{Binding Rows}">
+          <ItemsControl.ItemTemplate>
+            <DataTemplate x:DataType="vm:DiagnosticRow">
+              <Grid ColumnDefinitions="24,220,*" Margin="0,5">
+                <Ellipse Classes="dot" Width="8" Height="8" VerticalAlignment="Center" HorizontalAlignment="Left" IsVisible="{Binding HasStatus}"
+                         Classes.ok="{Binding IsOk}" Classes.warning="{Binding IsWarning}" Classes.error="{Binding IsError}" />
+                <TextBlock Grid.Column="1" Text="{Binding Label}" Classes="muted" VerticalAlignment="Center" />
+                <SelectableTextBlock Grid.Column="2" Text="{Binding Value}" TextWrapping="Wrap" VerticalAlignment="Center" />
+              </Grid>
+            </DataTemplate>
+          </ItemsControl.ItemTemplate>
+        </ItemsControl>
+      </Border>
+    </StackPanel>
+  </ScrollViewer>
+</UserControl>

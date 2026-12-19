@@ -1,0 +1,40 @@
+# Build output
+bin/
+obj/
+dist/
+sandbox/
+artifacts/
+TestResults/
+*.binlog
+
+# IDE
+.vs/
+.vscode/
+.idea/
+*.user
+*.suo
+
+# Downloaded / generated (never commit binaries or generated media)
+tools/ffmpeg/
+tools/downloads/
+tests/assets/
+
+# Claude Code personal settings
+.claude/settings.local.json
+
+# Rendered UI screenshots for review (baselines in tests/ui-snapshots are committed)
+tests/ui-snapshots/actual/
+
+# Real NotchLC sample from the user (61 MB, no encoder to generate one)
+tests/notchLC-test.mov
+tools/build/
+
+# Words that must never reach the public source snapshot (scripts/publish-source.ps1)
+.private-words.txt
+
+# User screenshots for Claude and the log written by the tests
+tests/user/
+tests/SeekAndDecode.log
+
+# Kenney packs downloaded by the user (CC0) for the removed minigame (decision M6-12); kept out of the repo
+8bit/

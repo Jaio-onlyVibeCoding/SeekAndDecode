@@ -1,0 +1,287 @@
+<Application xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:SeekAndDecode.App.ViewModels"
+             xmlns:views="using:SeekAndDecode.App.Views"
+             x:Class="SeekAndDecode.App.App"
+             RequestedThemeVariant="Dark">
+  <!-- Pages are matched to views here (compiled, no reflection-based view locator) -->
+  <Application.DataTemplates>
+    <DataTemplate DataType="vm:FilesPageViewModel"><views:FilesPageView /></DataTemplate>
+    <DataTemplate DataType="vm:MapBuilderPageViewModel"><views:MapBuilderPageView /></DataTemplate>
+    <DataTemplate DataType="vm:PlannedPageViewModel"><views:PlannedPageView /></DataTemplate>
+    <DataTemplate DataType="vm:TimecoderPageViewModel"><views:TimecoderPageView /></DataTemplate>
+    <DataTemplate DataType="vm:SlideshowPageViewModel"><views:SlideshowPageView /></DataTemplate>
+    <DataTemplate DataType="vm:CutterPageViewModel"><views:CutterPageView /></DataTemplate>
+    <DataTemplate DataType="vm:SettingsPageViewModel"><views:SettingsPageView /></DataTemplate>
+    <DataTemplate DataType="vm:DiagnosticsPageViewModel"><views:DiagnosticsPageView /></DataTemplate>
+    <DataTemplate DataType="vm:GuidePageViewModel"><views:GuidePageView /></DataTemplate>
+    <DataTemplate DataType="vm:BugReportPageViewModel"><views:BugReportPageView /></DataTemplate>
+  </Application.DataTemplates>
+
+  <Application.Resources>
+    <!-- Fixed palette so the look does not depend on the Windows accent colour; all text colours pass WCAG AA on their backgrounds -->
+    <SolidColorBrush x:Key="SadWindowBrush" Color="#1E1F22" />
+    <SolidColorBrush x:Key="SadSidebarBrush" Color="#16171A" />
+    <SolidColorBrush x:Key="SadPanelBrush" Color="#26282C" />
+    <SolidColorBrush x:Key="SadPanelBorderBrush" Color="#3A3D42" />
+    <SolidColorBrush x:Key="SadTextBrush" Color="#ECEDEF" />
+    <SolidColorBrush x:Key="SadMutedTextBrush" Color="#AEB2B8" />
+    <!-- Theme-coloured brushes (spec/25 "Theme colour in the controls"): AccentPalette sets their colours from the theme colour
+         (Settings > Appearance) through Core UiAccent; the values here are only the start-up defaults -->
+    <SolidColorBrush x:Key="SadAccentBrush" Color="#4C9EEB" />
+    <SolidColorBrush x:Key="SadOnAccentBrush" Color="#141518" />
+    <SolidColorBrush x:Key="SadAccentTextBrush" Color="#4C9EEB" />
+    <SolidColorBrush x:Key="SadSelectedBrush" Color="#2C3E55" />
+    <SolidColorBrush x:Key="SadSelectedHoverBrush" Color="#33475F" />
+    <!-- Selection tint, 60% opaque: the "Drop to import" overlay -->
+    <SolidColorBrush x:Key="SadDropHintBrush" Color="#992C3E55" />
+    <!-- Sidebar sub-items: a light veil of the theme colour (alpha 16%), updated by AccentPalette -->
+    <SolidColorBrush x:Key="SadSubItemTintBrush" Color="#290078D4" />
+    <!-- Fluent keys that draw on the accent or show a selection: the same theme brushes -->
+    <StaticResource x:Key="CheckBoxCheckGlyphForegroundChecked" ResourceKey="SadOnAccentBrush" />
+    <StaticResource x:Key="CheckBoxCheckGlyphForegroundCheckedPointerOver" ResourceKey="SadOnAccentBrush" />
+    <StaticResource x:Key="CheckBoxCheckGlyphForegroundCheckedPressed" ResourceKey="SadOnAccentBrush" />
+    <StaticResource x:Key="AccentButtonForeground" ResourceKey="SadOnAccentBrush" />
+    <StaticResource x:Key="AccentButtonForegroundPointerOver" ResourceKey="SadOnAccentBrush" />
+    <StaticResource x:Key="AccentButtonForegroundPressed" ResourceKey="SadOnAccentBrush" />
+    <StaticResource x:Key="ToggleButtonForegroundChecked" ResourceKey="SadOnAccentBrush" />
+    <StaticResource x:Key="ToggleButtonForegroundCheckedPointerOver" ResourceKey="SadOnAccentBrush" />
+    <StaticResource x:Key="ToggleButtonForegroundCheckedPressed" ResourceKey="SadOnAccentBrush" />
+    <StaticResource x:Key="ToggleSwitchKnobFillOn" ResourceKey="SadOnAccentBrush" />
+    <StaticResource x:Key="ToggleSwitchKnobFillOnPointerOver" ResourceKey="SadOnAccentBrush" />
+    <StaticResource x:Key="ToggleSwitchKnobFillOnPressed" ResourceKey="SadOnAccentBrush" />
+    <!-- Partly checked (a folder with some files checked): empty box with a theme-coloured border and dash (user 2026-11-03) -->
+    <SolidColorBrush x:Key="CheckBoxCheckBackgroundFillIndeterminate" Color="Transparent" />
+    <SolidColorBrush x:Key="CheckBoxCheckBackgroundFillIndeterminatePointerOver" Color="#1AFFFFFF" />
+    <SolidColorBrush x:Key="CheckBoxCheckBackgroundFillIndeterminatePressed" Color="#26FFFFFF" />
+    <StaticResource x:Key="CheckBoxCheckBackgroundStrokeIndeterminate" ResourceKey="SadAccentBrush" />
+    <StaticResource x:Key="CheckBoxCheckBackgroundStrokeIndeterminatePointerOver" ResourceKey="SadAccentBrush" />
+    <StaticResource x:Key="CheckBoxCheckBackgroundStrokeIndeterminatePressed" ResourceKey="SadAccentBrush" />
+    <StaticResource x:Key="CheckBoxCheckGlyphForegroundIndeterminate" ResourceKey="SadAccentBrush" />
+    <StaticResource x:Key="CheckBoxCheckGlyphForegroundIndeterminatePointerOver" ResourceKey="SadAccentBrush" />
+    <StaticResource x:Key="CheckBoxCheckGlyphForegroundIndeterminatePressed" ResourceKey="SadAccentBrush" />
+    <StaticResource x:Key="SystemControlHighlightListAccentLowBrush" ResourceKey="SadSelectedBrush" />
+    <StaticResource x:Key="SystemControlHighlightListAccentMediumBrush" ResourceKey="SadSelectedHoverBrush" />
+    <StaticResource x:Key="SystemControlHighlightListAccentHighBrush" ResourceKey="SadSelectedHoverBrush" />
+    <SolidColorBrush x:Key="SadHoverBrush" Color="#2A2C31" />
+    <SolidColorBrush x:Key="SadOkBrush" Color="#5FCB7A" />
+    <SolidColorBrush x:Key="SadWarningBrush" Color="#F2C14E" />
+    <SolidColorBrush x:Key="SadErrorBrush" Color="#FF7B72" />
+    <SolidColorBrush x:Key="SadOverlayBrush" Color="#B3000000" />
+    <!-- Opaque backgrounds of the message bar: it is drawn over other controls (spec/20 "Messages") -->
+    <SolidColorBrush x:Key="SadSuccessTintBrush" Color="#1E3526" />
+    <SolidColorBrush x:Key="SadWarningTintBrush" Color="#3D3219" />
+    <SolidColorBrush x:Key="SadErrorTintBrush" Color="#451F1F" />
+    <!-- Plate behind sidebar items over the artwork (spec/25): SidebarReadability.PlateColor at PlateAlpha 0.80 -->
+    <SolidColorBrush x:Key="SadSidebarPlateBrush" Color="#CC0B0B0D" />
+  </Application.Resources>
+
+  <Application.Styles>
+    <FluentTheme>
+      <FluentTheme.Palettes>
+        <ColorPaletteResources x:Key="Dark" Accent="#FF2F7FD1" RegionColor="#FF1E1F22" />
+      </FluentTheme.Palettes>
+    </FluentTheme>
+    <!-- Compact sizes for the whole app (decision R1-5), check box included; the styles below and the page styles can still override them -->
+    <StyleInclude Source="avares://SeekAndDecode/Theme/Compact.axaml" />
+
+    <!-- Sidebar navigation buttons -->
+    <Style Selector=":is(ToggleButton).nav">
+      <Setter Property="Template">
+        <ControlTemplate>
+          <Border x:Name="PART_Root" Background="Transparent" CornerRadius="6" Padding="12,4" Margin="8,2">
+            <Grid ColumnDefinitions="Auto,*" MinHeight="20">
+              <Border x:Name="PART_Marker" Width="3" Height="18" CornerRadius="2" Margin="-8,0,8,0" Background="Transparent" />
+              <ContentPresenter Grid.Column="1" Content="{TemplateBinding Content}" ContentTemplate="{TemplateBinding ContentTemplate}"
+                                VerticalAlignment="Stretch" />
+            </Grid>
+          </Border>
+        </ControlTemplate>
+      </Setter>
+      <Setter Property="Foreground" Value="{StaticResource SadMutedTextBrush}" />
+      <Setter Property="HorizontalAlignment" Value="Stretch" />
+      <Setter Property="Cursor" Value="Hand" />
+    </Style>
+    <!-- Item titles are tooltips only on the collapsed icon rail (MainWindow styles) -->
+    <Style Selector=":is(ToggleButton).nav">
+      <Setter Property="ToolTip.ServiceEnabled" Value="False" />
+    </Style>
+    <!-- Sidebar collapse/expand button: same geometry as the nav items, icon aligned with theirs -->
+    <Style Selector="Button.sidebarToggle">
+      <Setter Property="Template">
+        <ControlTemplate>
+          <Border x:Name="PART_Root" Background="Transparent" CornerRadius="6" Padding="15,4,12,4" Margin="8,2,8,4">
+            <ContentPresenter Content="{TemplateBinding Content}" />
+          </Border>
+        </ControlTemplate>
+      </Setter>
+      <Setter Property="HorizontalAlignment" Value="Left" />
+      <Setter Property="Cursor" Value="Hand" />
+    </Style>
+    <!-- Before the hover/checked styles so they still win (later styles take precedence) -->
+    <Style Selector="Border.withArt Button.sidebarToggle /template/ Border#PART_Root">
+      <Setter Property="Background" Value="{StaticResource SadSidebarPlateBrush}" />
+    </Style>
+    <Style Selector="Button.sidebarToggle:pointerover /template/ Border#PART_Root">
+      <Setter Property="Background" Value="{StaticResource SadHoverBrush}" />
+    </Style>
+    <Style Selector="Button.sidebarToggle:focus-visible /template/ Border#PART_Root">
+      <Setter Property="BorderBrush" Value="{StaticResource SadAccentBrush}" />
+      <Setter Property="BorderThickness" Value="1" />
+    </Style>
+    <Style Selector="Border.withArt :is(ToggleButton).nav /template/ Border#PART_Root">
+      <Setter Property="Background" Value="{StaticResource SadSidebarPlateBrush}" />
+    </Style>
+    <Style Selector=":is(ToggleButton).nav:pointerover /template/ Border#PART_Root">
+      <Setter Property="Background" Value="{StaticResource SadHoverBrush}" />
+    </Style>
+    <Style Selector=":is(ToggleButton).nav:checked">
+      <Setter Property="Foreground" Value="{StaticResource SadTextBrush}" />
+    </Style>
+    <Style Selector=":is(ToggleButton).nav:checked /template/ Border#PART_Root">
+      <Setter Property="Background" Value="{StaticResource SadSelectedBrush}" />
+    </Style>
+    <Style Selector=":is(ToggleButton).nav:checked /template/ Border#PART_Marker">
+      <Setter Property="Background" Value="{StaticResource SadAccentBrush}" />
+    </Style>
+    <Style Selector=":is(ToggleButton).nav:focus-visible /template/ Border#PART_Root">
+      <Setter Property="BorderBrush" Value="{StaticResource SadAccentBrush}" />
+      <Setter Property="BorderThickness" Value="1" />
+    </Style>
+
+    <!-- Sidebar sub-items (spec/20): actions under the selected item, indented, smaller, with a light veil of the theme colour
+         (PART_Tint over the plate or hover background); the active one has the marker -->
+    <Style Selector="Button.navSub">
+      <Setter Property="Template">
+        <ControlTemplate>
+          <Border x:Name="PART_Root" Background="Transparent" CornerRadius="6" Margin="8,1">
+            <Border x:Name="PART_Tint" Background="{StaticResource SadSubItemTintBrush}" CornerRadius="6" Padding="13,2,12,2">
+              <Grid ColumnDefinitions="Auto,*" MinHeight="18">
+                <Border x:Name="PART_Marker" Width="3" Height="14" CornerRadius="2" Margin="-8,0,8,0" Background="Transparent" />
+                <ContentPresenter Grid.Column="1" Content="{TemplateBinding Content}" ContentTemplate="{TemplateBinding ContentTemplate}"
+                                  VerticalAlignment="Stretch" />
+              </Grid>
+            </Border>
+          </Border>
+        </ControlTemplate>
+      </Setter>
+      <Setter Property="Foreground" Value="{StaticResource SadMutedTextBrush}" />
+      <Setter Property="HorizontalAlignment" Value="Stretch" />
+      <Setter Property="Cursor" Value="Hand" />
+      <Setter Property="ToolTip.ShowDelay" Value="600" />
+    </Style>
+    <Style Selector="Border.withArt Button.navSub /template/ Border#PART_Root">
+      <Setter Property="Background" Value="{StaticResource SadSidebarPlateBrush}" />
+    </Style>
+    <Style Selector="Button.navSub:pointerover /template/ Border#PART_Root">
+      <Setter Property="Background" Value="{StaticResource SadHoverBrush}" />
+    </Style>
+    <Style Selector="Button.navSub:pointerover">
+      <Setter Property="Foreground" Value="{StaticResource SadTextBrush}" />
+    </Style>
+    <Style Selector="Button.navSub.active">
+      <Setter Property="Foreground" Value="{StaticResource SadTextBrush}" />
+    </Style>
+    <Style Selector="Button.navSub.active /template/ Border#PART_Marker">
+      <Setter Property="Background" Value="{StaticResource SadAccentBrush}" />
+    </Style>
+    <!-- Lit: what the button controls is on (user 2026-11-06). The same open and on the rail -->
+    <Style Selector="Button.navSub.lit">
+      <Setter Property="Foreground" Value="White" />
+    </Style>
+    <Style Selector="Button.navSub.lit /template/ Border#PART_Tint">
+      <Setter Property="Background" Value="{StaticResource SadAccentBrush}" />
+    </Style>
+    <Style Selector="Border.navSubLine">
+      <Setter Property="Height" Value="1" />
+      <Setter Property="Margin" Value="12,3" />
+      <Setter Property="Background" Value="{StaticResource SadTextBrush}" />
+      <Setter Property="Opacity" Value="0.6" />
+    </Style>
+    <Style Selector="Button.navSub:focus-visible /template/ Border#PART_Root">
+      <Setter Property="BorderBrush" Value="{StaticResource SadAccentBrush}" />
+      <Setter Property="BorderThickness" Value="1" />
+    </Style>
+    <Style Selector="Button.navSub TextBlock.navSubIconText">
+      <Setter Property="FontSize" Value="13" />
+      <Setter Property="FontWeight" Value="SemiBold" />
+      <Setter Property="Width" Value="16" />
+      <Setter Property="TextAlignment" Value="Center" />
+      <Setter Property="VerticalAlignment" Value="Center" />
+    </Style>
+
+    <!-- Status dots: base colour first, state classes after (later styles win) -->
+    <!-- Messages (spec/20 "Messages"): the same colours everywhere, Info keeps the normal text -->
+    <Style Selector="TextBlock.noticeText.success"><Setter Property="Foreground" Value="{StaticResource SadOkBrush}" /></Style>
+    <Style Selector="TextBlock.noticeText.warning"><Setter Property="Foreground" Value="{StaticResource SadWarningBrush}" /></Style>
+    <Style Selector="TextBlock.noticeText.error"><Setter Property="Foreground" Value="{StaticResource SadErrorBrush}" /></Style>
+    <Style Selector="Border.noticeBar"><Setter Property="Background" Value="{StaticResource SadPanelBrush}" /><Setter Property="BorderBrush" Value="{StaticResource SadPanelBorderBrush}" /></Style>
+    <Style Selector="Border.noticeBar.success"><Setter Property="Background" Value="{StaticResource SadSuccessTintBrush}" /><Setter Property="BorderBrush" Value="{StaticResource SadOkBrush}" /></Style>
+    <Style Selector="Border.noticeBar.warning"><Setter Property="Background" Value="{StaticResource SadWarningTintBrush}" /><Setter Property="BorderBrush" Value="{StaticResource SadWarningBrush}" /></Style>
+    <Style Selector="Border.noticeBar.error"><Setter Property="Background" Value="{StaticResource SadErrorTintBrush}" /><Setter Property="BorderBrush" Value="{StaticResource SadErrorBrush}" /></Style>
+    <Style Selector="Ellipse.dot"><Setter Property="Fill" Value="{StaticResource SadMutedTextBrush}" /></Style>
+    <Style Selector="Ellipse.dot.ok"><Setter Property="Fill" Value="{StaticResource SadOkBrush}" /></Style>
+    <Style Selector="Ellipse.dot.warning"><Setter Property="Fill" Value="{StaticResource SadWarningBrush}" /></Style>
+    <Style Selector="Ellipse.dot.error"><Setter Property="Fill" Value="{StaticResource SadErrorBrush}" /></Style>
+
+    <Style Selector="Path.icon">
+      <Setter Property="Width" Value="14" />
+      <Setter Property="Height" Value="14" />
+      <Setter Property="Stretch" Value="Uniform" />
+      <Setter Property="StrokeThickness" Value="1.8" />
+      <Setter Property="StrokeLineCap" Value="Round" />
+      <Setter Property="StrokeJoin" Value="Round" />
+    </Style>
+    <Style Selector="TextBlock.h1">
+      <Setter Property="FontSize" Value="18" />
+      <Setter Property="FontWeight" Value="SemiBold" />
+      <Setter Property="Foreground" Value="{StaticResource SadTextBrush}" />
+    </Style>
+    <Style Selector="TextBlock.h2">
+      <Setter Property="FontSize" Value="13" />
+      <Setter Property="FontWeight" Value="SemiBold" />
+      <Setter Property="Foreground" Value="{StaticResource SadTextBrush}" />
+    </Style>
+    <Style Selector="TextBlock.muted">
+      <Setter Property="Foreground" Value="{StaticResource SadMutedTextBrush}" />
+    </Style>
+    <Style Selector="Border.card">
+      <Setter Property="Background" Value="{StaticResource SadPanelBrush}" />
+      <Setter Property="BorderBrush" Value="{StaticResource SadPanelBorderBrush}" />
+      <Setter Property="BorderThickness" Value="1" />
+      <Setter Property="CornerRadius" Value="8" />
+      <Setter Property="Padding" Value="16" />
+    </Style>
+    <!-- Icon buttons with tooltips (decision M5-9): Render Queue, Watch folders, Timecoder -->
+    <Style Selector="Button.queueIcon">
+      <Setter Property="Padding" Value="0" />
+      <Setter Property="Width" Value="22" />
+      <Setter Property="Height" Value="20" />
+      <Setter Property="HorizontalContentAlignment" Value="Center" />
+      <Setter Property="VerticalContentAlignment" Value="Center" />
+      <Setter Property="ToolTip.ShowOnDisabled" Value="True" />
+    </Style>
+    <Style Selector="Button.queueIcon Path.icon">
+      <Setter Property="Width" Value="12" />
+      <Setter Property="Height" Value="12" />
+      <Setter Property="StrokeThickness" Value="1.6" />
+      <Setter Property="Stroke" Value="{StaticResource SadTextBrush}" />
+    </Style>
+    <Style Selector="Button.queueIcon.accentIcon Path.icon">
+      <Setter Property="Stroke" Value="{DynamicResource SadAccentBrush}" />
+    </Style>
+    <Style Selector="Button.queueIcon:disabled Path.icon">
+      <Setter Property="Opacity" Value="0.35" />
+    </Style>
+    <Style Selector="Button.queueIcon.tiny">
+      <Setter Property="Width" Value="16" />
+      <Setter Property="Height" Value="16" />
+      <Setter Property="Background" Value="Transparent" />
+      <Setter Property="BorderThickness" Value="0" />
+    </Style>
+    <Style Selector="Button.queueIcon.tiny Path.icon">
+      <Setter Property="Width" Value="9" />
+      <Setter Property="Height" Value="9" />
+    </Style>
+  </Application.Styles>
+</Application>

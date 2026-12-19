@@ -1,0 +1,383 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:vm="using:SeekAndDecode.App.ViewModels"
+        xmlns:views="using:SeekAndDecode.App.Views"
+        xmlns:theme="using:SeekAndDecode.App.Theme"
+        x:Class="SeekAndDecode.App.MainWindow"
+        x:DataType="vm:MainWindowViewModel"
+        Icon="avares://SeekAndDecode/Assets/SeD.ico"
+        Title="{Binding Title}"
+        Width="1280" Height="800" MinWidth="960" MinHeight="600"
+        WindowStartupLocation="CenterScreen"
+        Background="{StaticResource SadWindowBrush}">
+  <Window.Styles>
+    <!-- "Log WF<id>" buttons of the watched folders: the text and the border in the colour of the folder's state -->
+    <Style Selector="Button.watchLog.watching">
+      <Setter Property="Foreground" Value="{StaticResource SadOkBrush}" />
+      <Setter Property="BorderBrush" Value="{StaticResource SadOkBrush}" />
+    </Style>
+    <Style Selector="Button.watchLog.stopped">
+      <Setter Property="Foreground" Value="{StaticResource SadErrorBrush}" />
+      <Setter Property="BorderBrush" Value="{StaticResource SadErrorBrush}" />
+    </Style>
+    <Style Selector="Button.watchLog.unreachable">
+      <Setter Property="Foreground" Value="{StaticResource SadWarningBrush}" />
+      <Setter Property="BorderBrush" Value="{StaticResource SadWarningBrush}" />
+    </Style>
+    <Style Selector="Button.watchLog">
+      <Setter Property="BorderThickness" Value="1" />
+      <Setter Property="FontWeight" Value="SemiBold" />
+    </Style>
+    <!-- Sidebar icons stay 18 px (user 2026-11-14), larger than the 14 px icons elsewhere -->
+    <Style Selector="Border#Sidebar Path.icon">
+      <Setter Property="Width" Value="18" />
+      <Setter Property="Height" Value="18" />
+    </Style>
+    <!-- Collapsible sidebar (spec/20): as wide as its longest title (Files and Conversion) or a 64 px icon rail; titles become tooltips -->
+    <Style Selector="Border#Sidebar">
+      <Setter Property="Width" Value="176" />
+    </Style>
+    <Style Selector="Border#Sidebar.collapsed">
+      <Setter Property="Width" Value="64" />
+    </Style>
+    <Style Selector="DockPanel#SidebarNav">
+      <Setter Property="Width" Value="175" />
+    </Style>
+    <Style Selector="Border#Sidebar.collapsed DockPanel#SidebarNav">
+      <Setter Property="Width" Value="63" />
+    </Style>
+    <!-- Only the item title: a tooltip text is logically under the item too and must stay visible -->
+    <Style Selector="Border#Sidebar.collapsed :is(ToggleButton).nav TextBlock.navTitle">
+      <Setter Property="IsVisible" Value="False" />
+    </Style>
+    <Style Selector="Border#Sidebar.collapsed :is(ToggleButton).nav">
+      <Setter Property="ToolTip.ServiceEnabled" Value="True" />
+    </Style>
+    <!-- Sub-items on the rail: icon only, in the same place as in the open sidebar, centred under the item icon -->
+    <Style Selector="Border#Sidebar.collapsed Button.navSub TextBlock.navSubTitle">
+      <Setter Property="IsVisible" Value="False" />
+    </Style>
+    <Style Selector="Border#Sidebar.collapsed Button.navSub /template/ Border#PART_Tint">
+      <Setter Property="Padding" Value="13,2,0,2" />
+    </Style>
+  </Window.Styles>
+  <Panel>
+    <DockPanel>
+      <!-- Menu bar, with the Log button at the far right (spec/70 "Log panel") -->
+      <DockPanel DockPanel.Dock="Top" Background="{StaticResource SadSidebarBrush}">
+      <ToggleButton x:Name="LogToggle" DockPanel.Dock="Right" Content="Log" Padding="12,1" Margin="0,3,8,3"
+                    IsChecked="{Binding Log.IsOpen, Mode=OneWay}" Command="{Binding Log.ToggleCommand}" ToolTip.Tip="{Binding Log.LogButtonTip}" />
+      <!-- One "Log WF<id>" button per watched folder, left of Log (decisions R2-1, R2-6): green Watching, red Stopped, amber not reachable -->
+      <ItemsControl x:Name="WatchLogButtons" DockPanel.Dock="Right" ItemsSource="{Binding Files.WatchFolders}" Margin="0,0,6,0">
+        <ItemsControl.ItemsPanel>
+          <ItemsPanelTemplate>
+            <StackPanel Orientation="Horizontal" Spacing="6" />
+          </ItemsPanelTemplate>
+        </ItemsControl.ItemsPanel>
+        <ItemsControl.ItemTemplate>
+          <DataTemplate x:DataType="vm:WatchFolderViewModel">
+            <Button Classes="watchLog" Classes.watching="{Binding IsLogGreen}" Classes.stopped="{Binding IsLogRed}" Classes.unreachable="{Binding IsLogAmber}"
+                    Content="{Binding LogButtonText}" Command="{Binding ShowLogCommand}" Padding="10,1" Margin="0,3"
+                    ToolTip.Tip="{Binding LogButtonTip}" AutomationProperties.Name="{Binding LogButtonText}" />
+          </DataTemplate>
+        </ItemsControl.ItemTemplate>
+      </ItemsControl>
+      <Menu x:Name="MainMenu" Background="{StaticResource SadSidebarBrush}" IsEnabled="{Binding !Transfer.IsOpen}">
+        <MenuItem Header="_File">
+          <MenuItem Header="Import _files..." Command="{Binding ImportFilesCommand}" InputGesture="Ctrl+O" />
+          <MenuItem Header="Import f_older..." Command="{Binding ImportFolderCommand}" />
+          <MenuItem Header="Import _path..." Command="{Binding ImportPathCommand}" />
+          <Separator />
+          <MenuItem x:Name="ExportSettingsMenu" Header="_Export settings..." Command="{Binding Transfer.ExportCommand}"
+                    ToolTip.Tip="Save the settings to a file, to use them on another PC (window places and network passwords are not saved)" />
+          <MenuItem x:Name="ImportSettingsMenu" Header="_Import settings..." Command="{Binding Transfer.ImportCommand}"
+                    ToolTip.Tip="Choose which settings of an exported file to use on this PC" />
+          <MenuItem x:Name="UndoSettingsImportMenu" Header="_Undo settings import" Command="{Binding Transfer.UndoImportCommand}"
+                    ToolTip.Tip="Put back the settings as they were just before the last import (until the app closes)" />
+          <Separator />
+          <MenuItem Header="E_xit" Command="{Binding ExitCommand}" InputGesture="Alt+F4" />
+        </MenuItem>
+        <MenuItem x:Name="EditMenu" Header="_Edit">
+          <MenuItem x:Name="CheckAllMenuItem" Header="_Check all" Command="{Binding Files.CheckAllCommand}" InputGesture="Ctrl+A" />
+          <MenuItem Header="_Uncheck all" Command="{Binding Files.UncheckAllCommand}" InputGesture="Ctrl+Shift+A" />
+          <MenuItem Header="_Invert checks" Command="{Binding Files.InvertCheckedCommand}" />
+          <Separator />
+          <MenuItem Header="_Expand all folders" Command="{Binding Files.ExpandAllCommand}" />
+          <MenuItem Header="C_ollapse all folders" Command="{Binding Files.CollapseAllCommand}" />
+          <Separator />
+          <MenuItem x:Name="AnalyseSelectedMenuItem" Header="_Analyse selected" Command="{Binding Files.AnalyseCheckedAgainCommand}" ToolTip.Tip="Read the files with a check mark again from the disk. Saved results are not used." />
+          <MenuItem Header="_Remove checked from list..." Command="{Binding Files.RequestRemoveCheckedCommand}" InputGesture="Delete" />
+          <Separator />
+          <MenuItem x:Name="RenameSelectedMenuItem" Header="Re_name selected file" Command="{Binding Files.RenameSelectedCommand}" InputGesture="Enter" views:MenuGesture.Text="Enter" />
+          <MenuItem x:Name="RenameCheckedMenuItem" Header="Rename _checked files..." Command="{Binding Files.ShowRenameCommand}" />
+          <MenuItem x:Name="FixNamesMenuItem" Header="_Fix names of checked files..." Command="{Binding Files.ShowFixNamesCommand}" />
+          <MenuItem x:Name="UndoRenameMenuItem" Header="_Undo last rename" Command="{Binding Files.UndoLastRenameCommand}" InputGesture="Ctrl+Z" />
+          <Separator />
+          <MenuItem x:Name="CopyCheckedMenuItem" Header="Cop_y checked files to..." Command="{Binding Files.ShowCopyCommand}" />
+          <MenuItem x:Name="MoveCheckedMenuItem" Header="_Move checked files to..." Command="{Binding Files.ShowMoveCommand}" />
+          <MenuItem x:Name="UndoMoveMenuItem" Header="Undo last mo_ve" Command="{Binding Files.UndoLastMoveCommand}" />
+        </MenuItem>
+        <MenuItem Header="_View">
+          <MenuItem Header="_Files and Conversion" Command="{Binding NavigateCommand}" CommandParameter="{Binding Files}" InputGesture="Ctrl+D1" />
+          <MenuItem Header="_Pixelmap Builder" Command="{Binding NavigateCommand}" CommandParameter="{Binding MapBuilder}" InputGesture="Ctrl+D2" />
+          <MenuItem Header="Sl_ideshow Builder" Command="{Binding NavigateCommand}" CommandParameter="{Binding Slideshow}" InputGesture="Ctrl+D5" />
+          <MenuItem Header="C_utter" Command="{Binding NavigateCommand}" CommandParameter="{Binding Cutter}" InputGesture="Ctrl+D6" />
+          <MenuItem Header="_Timecoder" Command="{Binding NavigateCommand}" CommandParameter="{Binding Timecoder}" InputGesture="Ctrl+D4" />
+          <Separator />
+          <MenuItem Header="_Render Queue panel" Command="{Binding ToggleConversionPanelCommand}" InputGesture="Ctrl+D3"
+                    ToggleType="CheckBox" IsChecked="{Binding Files.IsConversionPanelExpanded, Mode=OneWay}" />
+          <MenuItem Header="Side_bar" Command="{Binding ToggleSidebarCommand}" InputGesture="Ctrl+B"
+                    ToggleType="CheckBox" IsChecked="{Binding IsSidebarExpanded, Mode=OneWay}" />
+          <MenuItem x:Name="MinigameMenuItem" Header="_Minigame panel" Command="{Binding Minigame.ToggleCommand}" InputGesture="Ctrl+D7"
+                    ToggleType="CheckBox" IsChecked="{Binding Minigame.IsOpen, Mode=OneWay}" IsVisible="{Binding Minigame.IsAvailable}" />
+          <MenuItem x:Name="ColumnsMenu" Header="C_olumns" />
+          <Separator />
+          <MenuItem Header="_Settings" Command="{Binding NavigateCommand}" CommandParameter="{Binding Settings}" />
+        </MenuItem>
+        <MenuItem Header="_Help">
+          <MenuItem x:Name="GuideMenuItem" Header="_Guide" Command="{Binding NavigateCommand}" CommandParameter="{Binding Guide}" InputGesture="F1" />
+          <MenuItem x:Name="BugReportMenuItem" Header="_Report a bug..." Command="{Binding NavigateCommand}" CommandParameter="{Binding BugReport}" />
+          <Separator />
+          <MenuItem Header="_Diagnostics" Command="{Binding NavigateCommand}" CommandParameter="{Binding Diagnostics}" />
+          <MenuItem Header="Open _logs folder" Command="{Binding OpenLogsFolderCommand}" />
+          <Separator />
+          <MenuItem Header="_About and licenses" Command="{Binding ShowAboutCommand}" />
+        </MenuItem>
+      </Menu>
+      </DockPanel>
+
+      <!-- Status bar -->
+      <Border x:Name="StatusBar" DockPanel.Dock="Bottom" Background="{StaticResource SadSidebarBrush}" BorderBrush="{StaticResource SadPanelBorderBrush}"
+              BorderThickness="0,1,0,0" Padding="12,4">
+        <!-- At the bottom of the screen a tooltip under the pointer has no room and opens over the control, taking its first click
+             (user bug 2026-11-15, the Details button): the tooltips of the status bar open above it -->
+        <DockPanel>
+        <!-- Files status (spec/30, spec/45): scan progress + Cancel, last import + details, name-alert counter, totals -->
+        <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Spacing="12">
+          <StackPanel Orientation="Horizontal" Spacing="8" IsVisible="{Binding Files.IsScanning}">
+            <ProgressBar IsIndeterminate="True" Width="80" MinWidth="80" VerticalAlignment="Center" />
+            <TextBlock x:Name="ScanProgressText" Text="{Binding Files.ScanProgressText}" FontSize="11" VerticalAlignment="Center" />
+            <Button x:Name="CancelImportButton" Content="Cancel" Padding="8,0" FontSize="11" Command="{Binding Files.CancelImportCommand}"
+                    ToolTip.Placement="Top" ToolTip.VerticalOffset="-6" ToolTip.Tip="Stop the import; files already found stay in the list" />
+          </StackPanel>
+          <StackPanel x:Name="OpeningExternalBusy" Orientation="Horizontal" Spacing="8" IsVisible="{Binding Files.IsOpeningExternal}">
+            <ProgressBar IsIndeterminate="True" Width="60" MinWidth="60" VerticalAlignment="Center" />
+            <TextBlock Text="{Binding Files.OpeningExternalText}" FontSize="11" VerticalAlignment="Center" />
+            <Button x:Name="StopOpeningButton" Content="Stop" Padding="8,0" FontSize="11" Command="{Binding Files.StopOpeningCommand}" IsVisible="{Binding Files.CanStopOpening}"
+                    ToolTip.Placement="Top" ToolTip.VerticalOffset="-6" ToolTip.Tip="Open no more files. The windows already open stay." />
+          </StackPanel>
+          <StackPanel Orientation="Horizontal" Spacing="8" IsVisible="{Binding Files.IsAnalysing}">
+            <ProgressBar x:Name="AnalysisBusyBar" IsIndeterminate="True" Width="60" MinWidth="60" VerticalAlignment="Center" />
+            <TextBlock x:Name="AnalysisText" Text="{Binding Files.AnalysisText}" FontSize="11" VerticalAlignment="Center" />
+            <Button x:Name="StopAnalysisButton" Content="Stop" Padding="8,0" FontSize="11" Command="{Binding Files.StopAnalysisCommand}"
+                    ToolTip.Placement="Top" ToolTip.VerticalOffset="-6" ToolTip.Tip="Stop the analysis now. Values already read stay; the other files stay without values until you use Analyse again." />
+          </StackPanel>
+          <TextBlock x:Name="StoppedText" Text="{Binding Files.StoppedText}" FontSize="11" VerticalAlignment="Center" Foreground="{StaticResource SadMutedTextBrush}"
+                     ToolTip.Placement="Top" ToolTip.VerticalOffset="-6" ToolTip.Tip="You stopped the analysis of these files: check them and use Analyse selected, or right click a row and use Analyse again, to read them"
+                     IsVisible="{Binding Files.StoppedText, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+          <TextBlock x:Name="NotAnalysedText" Text="{Binding Files.NotAnalysedText}" FontSize="11" VerticalAlignment="Center" Foreground="{StaticResource SadMutedTextBrush}"
+                     ToolTip.Placement="Top" ToolTip.VerticalOffset="-6" ToolTip.Tip="The analysis of network disks is switched off: Settings > Network shares"
+                     IsVisible="{Binding Files.NotAnalysedText, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+          <TextBlock x:Name="AnalysisProblemText" Text="{Binding Files.AnalysisProblemText}" FontSize="11" VerticalAlignment="Center" Foreground="{StaticResource SadErrorBrush}"
+                     IsVisible="{Binding Files.AnalysisProblemText, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"
+                     ToolTip.Placement="Top" ToolTip.VerticalOffset="-6" ToolTip.Tip="The red icon in the list says why, for each file" />
+          <StackPanel Orientation="Horizontal" Spacing="6" IsVisible="{Binding !Files.IsScanning}">
+            <TextBlock x:Name="LastImportText" Text="{Binding Files.LastImportText}" Classes="muted" FontSize="11" VerticalAlignment="Center" />
+            <Button x:Name="SkippedDetailsButton" Content="Details" Padding="8,0" FontSize="11" Command="{Binding Files.ShowSkippedCommand}"
+                    IsVisible="{Binding Files.HasSkippedDetails}" ToolTip.Placement="Top" ToolTip.VerticalOffset="-6" ToolTip.Tip="Show the files and folders that were not imported, with the reason" />
+          </StackPanel>
+          <StackPanel Orientation="Horizontal" Spacing="4" IsVisible="{Binding Files.HasAlertFiles}">
+            <views:IconPath Classes="icon" Width="12" Height="12" Stroke="{Binding Files.AlertBrush}" Data="M12,3 L22,20 H2 Z M12,9 V14 M12,17 V17.5" />
+            <TextBlock x:Name="AlertCounterText" Text="{Binding Files.AlertCounterText}" FontSize="11" VerticalAlignment="Center" />
+          </StackPanel>
+          <TextBlock x:Name="FilesSummaryText" Text="{Binding Files.StatusSummary}" FontSize="11" VerticalAlignment="Center" />
+        </StackPanel>
+        <StackPanel Orientation="Horizontal" Spacing="8">
+          <ProgressBar x:Name="ToolsBusyBar" IsIndeterminate="True" Width="60" MinWidth="60" VerticalAlignment="Center" IsVisible="{Binding IsToolsPreparing}" />
+          <Ellipse Classes="dot" Width="8" Height="8" VerticalAlignment="Center"
+                   Classes.ok="{Binding ToolsStatusLevel, Converter={x:Static ObjectConverters.Equal}, ConverterParameter={x:Static vm:DiagnosticStatus.Ok}}"
+                   Classes.error="{Binding ToolsStatusLevel, Converter={x:Static ObjectConverters.Equal}, ConverterParameter={x:Static vm:DiagnosticStatus.Error}}" />
+          <TextBlock x:Name="ToolsStatusText" Text="{Binding ToolsStatus}" Classes="muted" FontSize="11" VerticalAlignment="Center"
+                     ToolTip.Tip="{Binding ToolsStatusTip}" ToolTip.Placement="Top" ToolTip.VerticalOffset="-6" Background="Transparent" />
+        </StackPanel>
+        </DockPanel>
+      </Border>
+
+      <!-- Left sidebar -->
+      <Border x:Name="Sidebar" DockPanel.Dock="Left" Background="{StaticResource SadSidebarBrush}" ClipToBounds="True"
+              BorderBrush="{StaticResource SadPanelBorderBrush}" BorderThickness="0,0,1,0"
+              Classes.withArt="{Binding SidebarTheme.HasArt}" Classes.collapsed="{Binding IsSidebarCollapsed}">
+        <!-- Always laid out at the full width: collapsing only crops it, so the artwork is never rendered again (spec/25) -->
+        <Grid x:Name="SidebarContent" Width="175" HorizontalAlignment="Left">
+        <!-- Generated background (spec/25): a device-pixel tile repeated over the whole sidebar, decorative only -->
+        <theme:TiledArt x:Name="SidebarArt" Source="{Binding SidebarTheme.Art}" IsHitTestVisible="False" />
+        <DockPanel x:Name="SidebarNav" Margin="0,10" HorizontalAlignment="Left">
+          <!-- Minigame (spec/90): the last button of the sidebar; opens and closes the panel at the right, not a page. Hidden while no game exists (decision M6-12) -->
+          <ToggleButton x:Name="MinigameToggle" DockPanel.Dock="Bottom" Classes="nav" IsChecked="{Binding Minigame.IsOpen, Mode=OneWay}"
+                        Command="{Binding Minigame.ToggleCommand}" IsVisible="{Binding Minigame.IsAvailable}"
+                        AutomationProperties.Name="Minigame" ToolTip.Tip="{Binding Minigame.ToggleTip}">
+            <StackPanel Orientation="Horizontal" Spacing="12">
+              <views:IconPath Classes="icon" Data="{x:Static vm:SidebarIcons.Minigame}" Stroke="{Binding $parent[ToggleButton].Foreground}" />
+              <TextBlock Classes="navTitle" Text="Minigame" VerticalAlignment="Center" />
+            </StackPanel>
+          </ToggleButton>
+          <ItemsControl DockPanel.Dock="Bottom" ItemsSource="{Binding BottomItems}">
+            <ItemsControl.ItemTemplate>
+              <DataTemplate DataType="vm:SidebarItem">
+                <RadioButton Classes="nav" GroupName="sidebar" IsChecked="{Binding IsSelected}" AutomationProperties.Name="{Binding Title}" ToolTip.Tip="{Binding Title}">
+                  <StackPanel Orientation="Horizontal" Spacing="12">
+                    <views:IconPath Classes="icon" Data="{Binding IconData}" Stroke="{Binding $parent[RadioButton].Foreground}" />
+                    <TextBlock Classes="navTitle" Text="{Binding Title}" VerticalAlignment="Center" />
+                  </StackPanel>
+                </RadioButton>
+              </DataTemplate>
+            </ItemsControl.ItemTemplate>
+          </ItemsControl>
+          <StackPanel>
+            <Button x:Name="SidebarToggle" Classes="sidebarToggle" Command="{Binding ToggleSidebarCommand}" ToolTip.Tip="{Binding SidebarToggleTip}"
+                    AutomationProperties.Name="Toggle sidebar">
+              <views:IconPath Classes="icon" Data="{x:Static vm:SidebarIcons.Toggle}" Stroke="{StaticResource SadMutedTextBrush}" />
+            </Button>
+            <ItemsControl x:Name="TopNavigation" ItemsSource="{Binding TopItems}">
+              <ItemsControl.ItemTemplate>
+                <DataTemplate DataType="vm:SidebarItem">
+                  <StackPanel>
+                    <RadioButton Classes="nav" GroupName="sidebar" IsChecked="{Binding IsSelected}" AutomationProperties.Name="{Binding Title}" ToolTip.Tip="{Binding Title}">
+                      <StackPanel Orientation="Horizontal" Spacing="12">
+                        <views:IconPath Classes="icon" Data="{Binding IconData}" Stroke="{Binding $parent[RadioButton].Foreground}" />
+                        <TextBlock Classes="navTitle" Text="{Binding Title}" VerticalAlignment="Center" />
+                      </StackPanel>
+                    </RadioButton>
+                    <!-- Sub-items: only under the selected item (spec/20) -->
+                    <ItemsControl Classes="navSubItems" ItemsSource="{Binding SubItems}" IsVisible="{Binding ShowSubItems}" Margin="0,0,0,4">
+                      <ItemsControl.ItemTemplate>
+                        <DataTemplate DataType="vm:SidebarSubItem">
+                          <Panel>
+                          <Border Classes="navSubLine" IsVisible="{Binding IsSeparator}" />
+                          <Button Classes="navSub" Classes.active="{Binding IsActive}" Classes.lit="{Binding IsLit}" Command="{Binding Command}"
+                                  IsVisible="{Binding !IsSeparator}" AutomationProperties.Name="{Binding Title}">
+                            <ToolTip.Tip>
+                              <StackPanel Spacing="2">
+                                <TextBlock Classes="navSubTipTitle" Text="{Binding Title}" FontWeight="SemiBold" />
+                                <TextBlock Text="{Binding Tip}" />
+                              </StackPanel>
+                            </ToolTip.Tip>
+                            <StackPanel Orientation="Horizontal" Spacing="21">
+                              <Panel IsVisible="{Binding HasIconData}">
+                                <views:IconPath Classes="icon" Width="16" Height="16" Data="{Binding IconData}"
+                                      Stroke="{Binding $parent[Button].Foreground}" />
+                                <!-- A count over the corner of the icon, so the collapsed rail shows it too (Watch folders: new files not seen yet) -->
+                                <Border x:Name="SubItemBadge" Classes="navBadge" IsVisible="{Binding HasBadge}" HorizontalAlignment="Right" VerticalAlignment="Top"
+                                        Margin="0,-7,-10,0" MinWidth="14" Height="14" CornerRadius="7" Padding="3,0" Background="{DynamicResource SadAccentBrush}">
+                                  <TextBlock Text="{Binding Badge}" FontSize="9" FontWeight="SemiBold" Foreground="White" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                                </Border>
+                              </Panel>
+                              <TextBlock Classes="navSubIconText" Text="{Binding IconText}" IsVisible="{Binding HasIconText}"
+                                         Foreground="{Binding $parent[Button].Foreground}" />
+                              <TextBlock Classes="navSubTitle" Text="{Binding Title}" FontSize="11" VerticalAlignment="Center" />
+                            </StackPanel>
+                          </Button>
+                          </Panel>
+                        </DataTemplate>
+                      </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                  </StackPanel>
+                </DataTemplate>
+              </ItemsControl.ItemTemplate>
+            </ItemsControl>
+          </StackPanel>
+        </DockPanel>
+        </Grid>
+      </Border>
+
+      <!-- Current page -->
+      <!-- Main area: the docked Log panel on top (default a quarter, spec/70), a splitter, then the current page. MainWindow.axaml.cs sets
+           the rows; a page dialog takes the whole area -->
+      <Grid x:Name="ContentArea" ColumnDefinitions="*,Auto,0">
+      <Grid x:Name="MainArea" RowDefinitions="0,Auto,*">
+        <Border x:Name="LogDock" Grid.Row="0" MinHeight="80" IsVisible="False" ClipToBounds="True">
+          <views:LogPanelView x:Name="DockedLogPanel" DataContext="{Binding Log}" />
+        </Border>
+        <GridSplitter x:Name="LogSplitter" Grid.Row="1" Height="5" ResizeDirection="Rows" IsVisible="False"
+                      Background="{StaticResource SadPanelBorderBrush}" ToolTip.Tip="Drag to change the height of the log" />
+        <ContentControl x:Name="PageHost" Grid.Row="2" Content="{Binding CurrentPage}" />
+      </Grid>
+        <!-- The minigame panel at the right (spec/90): closed by default, its width saved; MainWindow.axaml.cs sets the column -->
+        <GridSplitter x:Name="MinigameSplitter" Grid.Column="1" Width="5" ResizeDirection="Columns" IsVisible="False"
+                      Background="{StaticResource SadPanelBorderBrush}" ToolTip.Tip="Drag to change the width of the minigame" />
+        <views:MinigamePanelView x:Name="MinigamePanel" Grid.Column="2" DataContext="{Binding Minigame}" IsVisible="False" />
+      </Grid>
+    </DockPanel>
+
+    <!-- File > Export / Import settings (spec/10); before the error and close overlays so those stay on top -->
+    <Border x:Name="SettingsTransferOverlay" Background="{StaticResource SadOverlayBrush}" IsVisible="{Binding Transfer.IsOpen}">
+      <views:SettingsTransferView DataContext="{Binding Transfer}" />
+    </Border>
+
+    <!-- Error overlay (spec/70: errors are shown, the app keeps running) -->
+    <Border x:Name="ErrorOverlay" Background="{StaticResource SadOverlayBrush}" IsVisible="{Binding IsErrorVisible}">
+      <Border Classes="card" MaxWidth="560" HorizontalAlignment="Center" VerticalAlignment="Center" BorderBrush="{StaticResource SadErrorBrush}">
+        <StackPanel Spacing="12">
+          <TextBlock Classes="h2" Text="{Binding ErrorTitle}" Foreground="{StaticResource SadErrorBrush}" />
+          <TextBlock x:Name="ErrorMessageText" Text="{Binding ErrorMessage}" TextWrapping="Wrap" />
+          <StackPanel Orientation="Horizontal" Spacing="8" HorizontalAlignment="Right">
+            <Button Content="Open logs folder" Command="{Binding OpenLogsFolderCommand}" />
+            <Button x:Name="DismissErrorButton" Content="Close" Classes="accent" Command="{Binding DismissErrorCommand}" IsDefault="True" />
+          </StackPanel>
+        </StackPanel>
+      </Border>
+    </Border>
+
+    <!-- Closing while conversions run (spec/60) -->
+    <Border x:Name="CloseConfirmOverlay" Background="{StaticResource SadOverlayBrush}" IsVisible="{Binding IsCloseConfirmVisible}">
+      <Border Classes="card" MaxWidth="520" HorizontalAlignment="Center" VerticalAlignment="Center">
+        <StackPanel Spacing="12">
+          <TextBlock Classes="h2" Text="Close Seek and Decode?" />
+          <TextBlock x:Name="CloseConfirmText" Text="{x:Static vm:MainWindowViewModel.CloseConfirmText}" TextWrapping="Wrap" />
+          <StackPanel Orientation="Horizontal" Spacing="8" HorizontalAlignment="Right">
+            <Button x:Name="KeepConvertingButton" Content="Keep converting" Classes="accent" Command="{Binding KeepConvertingCommand}" IsDefault="True" />
+            <Button x:Name="CancelAndExitButton" Content="Cancel conversions and close" Command="{Binding CancelConversionsAndExitCommand}" />
+          </StackPanel>
+        </StackPanel>
+      </Border>
+    </Border>
+
+    <!-- About and licenses -->
+    <Border Background="{StaticResource SadOverlayBrush}" IsVisible="{Binding IsAboutVisible}">
+      <Border Classes="card" Width="720" MaxHeight="560" HorizontalAlignment="Center" VerticalAlignment="Center">
+        <DockPanel>
+          <Button DockPanel.Dock="Bottom" HorizontalAlignment="Right" Margin="0,12,0,0" Content="Close" Command="{Binding CloseAboutCommand}" IsCancel="True" />
+          <StackPanel DockPanel.Dock="Top" Spacing="8" Margin="0,0,0,12">
+            <TextBlock Classes="h1" Text="About Seek and Decode" />
+            <TextBlock x:Name="AboutVersionText" Text="{Binding AboutText}" TextWrapping="Wrap" />
+            <TextBlock x:Name="AppLicenseText" Text="{x:Static vm:MainWindowViewModel.AppLicenseText}" TextWrapping="Wrap" />
+            <!-- Credits (user 2026-11-04) -->
+            <Border x:Name="AboutCredits" Background="{StaticResource SadWindowBrush}" CornerRadius="4" Padding="12,10">
+              <StackPanel Spacing="6">
+                <TextBlock x:Name="CreditsText" Text="{x:Static vm:MainWindowViewModel.CreditsText}" FontWeight="SemiBold" />
+                <WrapPanel ItemSpacing="8" LineSpacing="6">
+                  <Button x:Name="AuthorLinkedInButton" Content="LinkedIn profile" Command="{Binding OpenAuthorLinkedInCommand}"
+                          ToolTip.Tip="{x:Static vm:MainWindowViewModel.AuthorLinkedIn}" />
+                  <Button x:Name="AuthorEmailButton" Content="{x:Static vm:MainWindowViewModel.AuthorEmail}" Click="OnCopyAuthorEmailClick"
+                          ToolTip.Tip="Copy the email address to the clipboard" />
+                  <views:NoticeLine x:Name="AboutNoticeText" DataContext="{Binding AboutNoticeLine}" VerticalAlignment="Center" />
+                </WrapPanel>
+                <TextBlock x:Name="BuiltWithText" Text="{x:Static vm:MainWindowViewModel.BuiltWithText}" TextWrapping="Wrap" Classes="muted" />
+              </StackPanel>
+            </Border>
+            <TextBlock Text="{Binding FfmpegNotice}" TextWrapping="Wrap" Classes="muted" />
+            <StackPanel Orientation="Horizontal" Spacing="10" Margin="0,8,0,0">
+              <TextBlock Classes="h2" Text="Licenses" VerticalAlignment="Center" />
+              <ComboBox x:Name="LicenseChoiceBox" ItemsSource="{Binding LicenseChoices}" SelectedItem="{Binding SelectedLicense}" MinWidth="300" />
+            </StackPanel>
+          </StackPanel>
+          <Border Background="{StaticResource SadWindowBrush}" CornerRadius="4" Padding="8">
+            <ScrollViewer>
+              <SelectableTextBlock Text="{Binding LicenseText}" FontFamily="Consolas,Courier New,monospace" FontSize="12" TextWrapping="Wrap" />
+            </ScrollViewer>
+          </Border>
+        </DockPanel>
+      </Border>
+    </Border>
+  </Panel>
+</Window>

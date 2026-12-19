@@ -1,0 +1,464 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:SeekAndDecode.App.ViewModels"
+             xmlns:views="using:SeekAndDecode.App.Views"
+             x:Class="SeekAndDecode.App.Views.MapBuilderPageView"
+             x:DataType="vm:MapBuilderPageViewModel">
+  <!-- Pixelmap Builder (spec/20): the tool is chosen with the Display / Screen sub-items in the sidebar -->
+  <UserControl.Styles>
+    <!-- Compact and flat, as pixl Grid (decision M5b-4): small text, no outlines around the fields -->
+    <!-- The tool roots are matched by name, not by a class: a selector with a class (or a pseudo-class) applies at a higher priority than
+         one without, whatever the order, so "Grid.x ComboBox" would beat the later "ListBox#DisplaysList ComboBox" below -->
+    <Style Selector="Grid#DisplayBuilderRoot TextBlock.fieldLabel, Grid#ScreenBuilderRoot TextBlock.fieldLabel">
+      <Setter Property="VerticalAlignment" Value="Center" />
+      <Setter Property="FontSize" Value="11" />
+    </Style>
+    <Style Selector="Grid#DisplayBuilderRoot Button, Grid#ScreenBuilderRoot Button">
+      <Setter Property="FontSize" Value="11" />
+      <Setter Property="Padding" Value="9,2" />
+      <Setter Property="MinHeight" Value="22" />
+    </Style>
+    <!-- The check box itself (13 px box with a tick) is the shared one in Theme/Compact.axaml; here the label sits right next to it -->
+    <Style Selector="Grid#DisplayBuilderRoot CheckBox, Grid#ScreenBuilderRoot CheckBox">
+      <Setter Property="Padding" Value="0" />
+    </Style>
+    <Style Selector="Grid#DisplayBuilderRoot ComboBox, Grid#ScreenBuilderRoot ComboBox">
+      <Setter Property="FontSize" Value="11" />
+      <Setter Property="MinHeight" Value="24" />
+      <Setter Property="Padding" Value="6,0,0,0" />
+      <Setter Property="VerticalContentAlignment" Value="Center" />
+      <Setter Property="BorderThickness" Value="0" />
+      <Setter Property="Background" Value="{StaticResource SadPanelBrush}" />
+    </Style>
+    <!-- MinWidth 0: the Fluent text box is at least 64 px wide, wider than the narrow table columns; an edited field then overflowed
+         its column and scrolled its text out of line with the others (user screenshot displayWindow2, decision M5b-6) -->
+    <Style Selector="Grid#DisplayBuilderRoot NumericUpDown, Grid#ScreenBuilderRoot NumericUpDown">
+      <Setter Property="FontSize" Value="11" />
+      <Setter Property="MinWidth" Value="0" />
+      <Setter Property="MinHeight" Value="22" />
+      <Setter Property="FormatString" Value="0" />
+      <Setter Property="Increment" Value="1" />
+      <Setter Property="Minimum" Value="0" />
+      <Setter Property="Maximum" Value="100000" />
+      <Setter Property="ClipValueToMinMax" Value="True" />
+      <Setter Property="ShowButtonSpinner" Value="False" />
+      <Setter Property="BorderThickness" Value="0" />
+      <Setter Property="Background" Value="Transparent" />
+      <Setter Property="VerticalContentAlignment" Value="Center" />
+    </Style>
+    <Style Selector="Grid#DisplayBuilderRoot TextBox, Grid#ScreenBuilderRoot TextBox">
+      <Setter Property="FontSize" Value="11" />
+      <Setter Property="MinWidth" Value="0" />
+      <Setter Property="MinHeight" Value="22" />
+      <Setter Property="Padding" Value="4,1" />
+      <Setter Property="BorderThickness" Value="0" />
+      <Setter Property="Background" Value="Transparent" />
+      <Setter Property="VerticalContentAlignment" Value="Center" />
+    </Style>
+    <Style Selector="Grid#DisplayBuilderRoot TextBox:pointerover /template/ Border#PART_BorderElement, Grid#ScreenBuilderRoot TextBox:pointerover /template/ Border#PART_BorderElement">
+      <Setter Property="Background" Value="{StaticResource SadHoverBrush}" />
+      <Setter Property="BorderThickness" Value="0" />
+    </Style>
+    <Style Selector="Grid#DisplayBuilderRoot TextBox:focus /template/ Border#PART_BorderElement, Grid#ScreenBuilderRoot TextBox:focus /template/ Border#PART_BorderElement">
+      <Setter Property="Background" Value="{StaticResource SadWindowBrush}" />
+      <Setter Property="BorderThickness" Value="0" />
+    </Style>
+    <!-- Screen Builder fields stand alone (not in a table): they keep a background so they can be seen -->
+    <Style Selector="Grid#ScreenBuilderRoot NumericUpDown">
+      <Setter Property="HorizontalContentAlignment" Value="Right" />
+    </Style>
+    <Style Selector="Grid#ScreenBuilderRoot NumericUpDown:disabled">
+      <Setter Property="Opacity" Value="0.5" />
+    </Style>
+    <Style Selector="Grid#ScreenBuilderRoot NumericUpDown, Grid#ScreenBuilderRoot TextBox.field">
+      <Setter Property="Background" Value="{StaticResource SadPanelBrush}" />
+    </Style>
+    <!-- While typing, a field stays grey: the table style above paints a focused text box with the page colour, which made a
+         stand-alone field (Screen metres, Name) vanish into the page (user 2026-12-08) -->
+    <Style Selector="Grid#ScreenBuilderRoot TextBox:focus /template/ Border#PART_BorderElement">
+      <Setter Property="Background" Value="{StaticResource SadPanelBrush}" />
+    </Style>
+    <Style Selector="Grid#DisplayBuilderRoot Border.sep, Grid#ScreenBuilderRoot Border.sep">
+      <Setter Property="Width" Value="1" />
+      <Setter Property="Margin" Value="8,3" />
+      <Setter Property="Background" Value="{StaticResource SadPanelBorderBrush}" />
+    </Style>
+    <!-- A colour swatch that opens the Windows colour dialog -->
+    <Style Selector="Grid#DisplayBuilderRoot Button.swatch, Grid#ScreenBuilderRoot Button.swatch">
+      <Setter Property="Padding" Value="0" />
+      <Setter Property="MinHeight" Value="0" />
+      <Setter Property="Background" Value="Transparent" />
+      <Setter Property="BorderThickness" Value="0" />
+      <Setter Property="VerticalAlignment" Value="Center" />
+    </Style>
+    <!-- Displays table -->
+    <Style Selector="Grid#DisplayBuilderRoot TextBlock.colHead, Grid#ScreenBuilderRoot TextBlock.colHead">
+      <Setter Property="FontSize" Value="11" />
+      <Setter Property="VerticalAlignment" Value="Center" />
+      <Setter Property="Margin" Value="5,0,0,0" />
+    </Style>
+    <Style Selector="Grid#DisplayBuilderRoot Border.colLine, Grid#ScreenBuilderRoot Border.colLine">
+      <Setter Property="Width" Value="1" />
+      <Setter Property="HorizontalAlignment" Value="Right" />
+      <Setter Property="Background" Value="{StaticResource SadWindowBrush}" />
+    </Style>
+    <Style Selector="ListBox#DisplaysList ListBoxItem">
+      <Setter Property="Padding" Value="0" />
+      <Setter Property="MinHeight" Value="0" />
+      <!-- Tab goes from field to field, not to the row itself -->
+      <Setter Property="IsTabStop" Value="False" />
+    </Style>
+    <Style Selector="ListBox#DisplaysList ListBoxItem:nth-child(2n) /template/ ContentPresenter#PART_ContentPresenter">
+      <Setter Property="Background" Value="#232428" />
+    </Style>
+    <Style Selector="ListBox#DisplaysList ListBoxItem:selected /template/ ContentPresenter#PART_ContentPresenter">
+      <Setter Property="Background" Value="{StaticResource SadSelectedBrush}" />
+    </Style>
+    <Style Selector="ListBox#DisplaysList ListBoxItem:selected:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+      <Setter Property="Background" Value="{StaticResource SadSelectedHoverBrush}" />
+    </Style>
+    <Style Selector="ListBox#DisplaysList ComboBox">
+      <Setter Property="Background" Value="Transparent" />
+      <Setter Property="MinHeight" Value="22" />
+    </Style>
+    <Style Selector="ListBox#DisplaysList CheckBox">
+      <Setter Property="HorizontalAlignment" Value="Left" />
+      <Setter Property="Margin" Value="6,0,0,0" />
+    </Style>
+  </UserControl.Styles>
+
+  <Panel>
+    <!-- Display Builder (spec/55, decision M5b-4): the layout of pixl Grid. Preview on top; toolbar, displays table and save buttons below -->
+    <Panel IsVisible="{Binding IsDisplay}">
+    <Grid x:Name="DisplayBuilderRoot" DataContext="{Binding Display}" x:DataType="vm:DisplayBuilderViewModel"
+          RowDefinitions="Auto,3*,6,2*" Margin="16,10,16,10">
+      <DockPanel Margin="0,0,0,8">
+        <views:NoticeLine DockPanel.Dock="Right" x:Name="DisplayNoticeText" DataContext="{Binding Notice}" MaxWidth="560" VerticalAlignment="Center" />
+        <StackPanel Orientation="Horizontal" Spacing="12">
+          <TextBlock Classes="h1" Text="Display Builder" VerticalAlignment="Center" />
+        </StackPanel>
+      </DockPanel>
+
+      <!-- Preview -->
+      <Grid Grid.Row="1" RowDefinitions="Auto,*,Auto,Auto" MinHeight="160">
+        <!-- Questions and save progress: always in sight -->
+        <views:PixelmapStatusPanels />
+        <Border Grid.Row="1" Background="#101113" ClipToBounds="True">
+          <Panel>
+            <views:PatternCanvas x:Name="PreviewCanvas" Scene="{Binding Scene}" Zoom="{Binding Zoom}" />
+            <TextBlock x:Name="PreviewHintText" Text="{Binding PreviewHint}" IsVisible="{Binding ShowPreviewHint}" HorizontalAlignment="Center" VerticalAlignment="Center" Classes="muted" />
+            <StackPanel x:Name="SceneBusy" Orientation="Horizontal" Spacing="6" IsVisible="{Binding IsBuildingScene}" Margin="8" HorizontalAlignment="Left" VerticalAlignment="Top">
+              <ProgressBar IsIndeterminate="True" Width="40" Height="4" MinWidth="0" VerticalAlignment="Center" />
+              <TextBlock Text="Updating the display..." FontSize="11" VerticalAlignment="Center" />
+            </StackPanel>
+          </Panel>
+        </Border>
+        <ScrollViewer Grid.Row="2" MaxHeight="56" VerticalScrollBarVisibility="Auto" IsVisible="{Binding Problems.Count}">
+          <ItemsControl x:Name="ProblemsList" ItemsSource="{Binding Problems}" Margin="0,4,0,0">
+            <ItemsControl.ItemTemplate>
+              <DataTemplate x:DataType="vm:ProblemItem">
+                <TextBlock Text="{Binding Message}" FontSize="11" TextWrapping="Wrap" Classes="noticeText" Classes.error="{Binding IsError}" Classes.warning="{Binding !IsError}" />
+              </DataTemplate>
+            </ItemsControl.ItemTemplate>
+          </ItemsControl>
+        </ScrollViewer>
+        <TextBlock Grid.Row="3" x:Name="DataTextBar" Text="{Binding DataText}" FontSize="11" Margin="0,4,0,0"
+                   ToolTip.Tip="Resolution - tiles across x down - size in metres - pixel pitch (metres and pitch need the tile mm)" />
+      </Grid>
+
+      <GridSplitter Grid.Row="2" ResizeDirection="Rows" Background="Transparent" ToolTip.Tip="Drag to give the preview or the table more room" />
+
+      <!-- Toolbar, table, save buttons -->
+      <Grid Grid.Row="3" RowDefinitions="Auto,*,Auto" MinHeight="120">
+        <!-- Toolbar: displays, the settings they share, zoom at the right -->
+        <DockPanel Margin="0,0,0,6">
+          <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Spacing="4" VerticalAlignment="Center">
+            <Button x:Name="ZoomFitButton" Content="Fit" Command="{Binding ZoomFitCommand}" ToolTip.Tip="Show the display whole. Wheel: zoom. Drag: move." />
+            <Button x:Name="ZoomOneButton" Content="1:1" Command="{Binding ZoomOneToOneCommand}" ToolTip.Tip="One display pixel per screen pixel at 100% scaling" />
+            <TextBlock x:Name="ZoomText" Text="{Binding #PreviewCanvas.ZoomText}" VerticalAlignment="Center" FontSize="11" MinWidth="40" TextAlignment="Right" />
+          </StackPanel>
+          <WrapPanel>
+            <StackPanel Orientation="Horizontal" Spacing="4" Margin="0,2">
+              <Button x:Name="AddDisplayButton" Content="Add" Command="{Binding AddDisplayCommand}" ToolTip.Tip="A new display after the selected one, with the same tile size" />
+              <Button x:Name="DuplicateDisplayButton" Content="Duplicate" Command="{Binding DuplicateDisplayCommand}" ToolTip.Tip="A copy of the selected display, after it" />
+              <Button x:Name="DeleteDisplayButton" Content="Delete" Command="{Binding DeleteDisplayCommand}" ToolTip.Tip="Delete the selected display (asks first)" />
+            </StackPanel>
+            <Border Classes="sep" />
+            <StackPanel Orientation="Horizontal" Spacing="6" Margin="0,2">
+              <Button x:Name="TextColorButton" Classes="swatch" Command="{Binding PickTextColorCommand}" ToolTip.Tip="Text colour: the name and the data text. Click to change it.">
+                <Border Width="26" Height="18" Background="{Binding TextBrush}" />
+              </Button>
+              <TextBlock Classes="fieldLabel" Text="Text colour" />
+              <CheckBox x:Name="ShadowBox" IsChecked="{Binding Shadow}" Content="Drop shadow" Padding="5,0,0,0" Margin="6,0,0,0" ToolTip.Tip="A dark shadow under every text" />
+            </StackPanel>
+            <Border Classes="sep" />
+            <StackPanel Orientation="Horizontal" Spacing="4" Margin="0,2">
+              <ComboBox x:Name="BorderStyleBox" ItemsSource="{x:Static vm:DisplayBuilderViewModel.BorderStyleChoices}" SelectedItem="{Binding BorderStyleChoice}" Width="110"
+                        ToolTip.Tip="Colour of the tile borders" />
+              <Button x:Name="BorderColorButton" Classes="swatch" Command="{Binding PickBorderColorCommand}" IsVisible="{Binding UsesBorderColor}" ToolTip.Tip="Border colour. Click to change it.">
+                <Border Width="26" Height="18" Background="{Binding BorderBrush}" />
+              </Button>
+              <ComboBox x:Name="NumberingBox" ItemsSource="{x:Static vm:DisplayBuilderViewModel.NumberingChoices}" SelectedItem="{Binding NumberingChoice}" Width="120" Margin="4,0,0,0"
+                        ToolTip.Tip="How the tiles are numbered" />
+              <ComboBox x:Name="StartCornerBox" ItemsSource="{x:Static vm:DisplayBuilderViewModel.StartCornerChoices}" SelectedItem="{Binding StartCornerChoice}" Width="100"
+                        IsVisible="{Binding UsesStartCorner}" ToolTip.Tip="The tile numbered 1" />
+              <ComboBox x:Name="DirectionBox" ItemsSource="{x:Static vm:DisplayBuilderViewModel.DirectionChoices}" SelectedItem="{Binding DirectionChoice}" Width="110"
+                        IsVisible="{Binding UsesStartCorner}" ToolTip.Tip="Numbers run along rows or along columns" />
+            </StackPanel>
+          </WrapPanel>
+        </DockPanel>
+
+        <!-- The displays table, as the grid list of pixl Grid -->
+        <Border Grid.Row="1" BorderBrush="{StaticResource SadPanelBorderBrush}" BorderThickness="1">
+          <ScrollViewer HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Disabled">
+            <Grid RowDefinitions="Auto,*">
+              <Grid x:Name="DisplaysHeader" Background="{StaticResource SadPanelBrush}" Height="22"
+                    ColumnDefinitions="4,44,44,38,38,130,130,38,34,42,42,40,72,72,40,48,48">
+                <TextBlock Grid.Column="1" Classes="colHead" Text="tileX" ToolTip.Tip="Tile width in pixels" />
+                <TextBlock Grid.Column="2" Classes="colHead" Text="tileY" ToolTip.Tip="Tile height in pixels" />
+                <TextBlock Grid.Column="3" Classes="colHead" Text="cols" ToolTip.Tip="Tiles across" />
+                <TextBlock Grid.Column="4" Classes="colHead" Text="rows" ToolTip.Tip="Tiles down" />
+                <TextBlock Grid.Column="5" Classes="colHead" Text="Name" />
+                <TextBlock Grid.Column="6" Classes="colHead" Text="Background" />
+                <TextBlock Grid.Column="7" Classes="colHead" Text="Grid" ToolTip.Tip="Tile borders" />
+                <TextBlock Grid.Column="8" Classes="colHead" Text="IDs" ToolTip.Tip="Tile numbers" />
+                <TextBlock Grid.Column="9" Classes="colHead" Text="Name" ToolTip.Tip="The display name, large, on top of everything" />
+                <TextBlock Grid.Column="10" Classes="colHead" Text="Circle" ToolTip.Tip="Centre circle" />
+                <TextBlock Grid.Column="11" Classes="colHead" Text="Cross" ToolTip.Tip="Diagonals" />
+                <TextBlock Grid.Column="12" Classes="colHead" Text="Logo Corner" ToolTip.Tip="Corner logo at the top-left and bottom-right: tick it to choose an image; the field is its size in % (100 = the image's own pixels)" />
+                <TextBlock Grid.Column="13" Classes="colHead" Text="Logo Centre" ToolTip.Tip="Centre logo under the name: tick it to choose an image; the field is its size in % (100 = the image's own pixels)" />
+                <TextBlock Grid.Column="14" Classes="colHead" Text="Stats" ToolTip.Tip="Data text, bottom-left" />
+                <TextBlock Grid.Column="15" Classes="colHead" Text="mm W" ToolTip.Tip="Physical tile width in mm (optional): size in metres and pixel pitch" />
+                <TextBlock Grid.Column="16" Classes="colHead" Text="mm H" ToolTip.Tip="Physical tile height in mm (optional)" />
+                <Border Grid.Column="1" Classes="colLine" />
+                <Border Grid.Column="2" Classes="colLine" />
+                <Border Grid.Column="3" Classes="colLine" />
+                <Border Grid.Column="4" Classes="colLine" />
+                <Border Grid.Column="5" Classes="colLine" />
+                <Border Grid.Column="6" Classes="colLine" />
+                <Border Grid.Column="7" Classes="colLine" />
+                <Border Grid.Column="8" Classes="colLine" />
+                <Border Grid.Column="9" Classes="colLine" />
+                <Border Grid.Column="10" Classes="colLine" />
+                <Border Grid.Column="11" Classes="colLine" />
+                <Border Grid.Column="12" Classes="colLine" />
+                <Border Grid.Column="13" Classes="colLine" />
+                <Border Grid.Column="14" Classes="colLine" />
+                <Border Grid.Column="15" Classes="colLine" />
+              </Grid>
+              <!-- Tab moves through the fields of the rows in order (TabNavigation Continue); the rows themselves are not tab stops -->
+              <ListBox Grid.Row="1" x:Name="DisplaysList" ItemsSource="{Binding Displays}" SelectedItem="{Binding SelectedDisplay}" SelectionMode="Single"
+                       Background="Transparent" ScrollViewer.HorizontalScrollBarVisibility="Disabled" KeyboardNavigation.TabNavigation="Continue">
+                <ListBox.ItemTemplate>
+                  <DataTemplate x:DataType="vm:DisplayRowViewModel">
+                    <Grid ColumnDefinitions="4,44,44,38,38,130,130,38,34,42,42,40,72,72,40,48,48" Height="22">
+                      <Border Grid.Column="0" Background="{StaticResource SadErrorBrush}" IsVisible="{Binding HasProblem}" ToolTip.Tip="This display has a problem: see under the preview" />
+                      <NumericUpDown IsHitTestVisible="{Binding IsSelected}" Grid.Column="1" Value="{Binding TileWidth}" Minimum="2" Maximum="16384" ToolTip.Tip="Tile width in pixels" />
+                      <NumericUpDown IsHitTestVisible="{Binding IsSelected}" Grid.Column="2" Value="{Binding TileHeight}" Minimum="2" Maximum="16384" ToolTip.Tip="Tile height in pixels" />
+                      <NumericUpDown IsHitTestVisible="{Binding IsSelected}" Grid.Column="3" Value="{Binding Columns}" Minimum="1" Maximum="1000" ToolTip.Tip="Tiles across" />
+                      <NumericUpDown IsHitTestVisible="{Binding IsSelected}" Grid.Column="4" Value="{Binding Rows}" Minimum="1" Maximum="1000" ToolTip.Tip="Tiles down" />
+                      <TextBox IsHitTestVisible="{Binding IsSelected}" Grid.Column="5" Text="{Binding Name}" MaxLength="100" PlaceholderText="{Binding DisplayLabel}" />
+                      <Grid Grid.Column="6" ColumnDefinitions="*,Auto">
+                        <ComboBox IsHitTestVisible="{Binding IsSelected}" ItemsSource="{x:Static vm:DisplayRowViewModel.BackgroundChoices}" SelectedItem="{Binding BackgroundChoice}" HorizontalAlignment="Stretch" />
+                        <Button Grid.Column="1" Classes="swatch" IsHitTestVisible="{Binding IsSelected}" Command="{Binding PickSolidColorCommand}" IsVisible="{Binding UsesSolid}" Margin="2,0,4,0"
+                                ToolTip.Tip="{Binding SolidColorText}">
+                          <Border Width="18" Height="16" Background="{Binding SolidBrush}" />
+                        </Button>
+                      </Grid>
+                      <CheckBox Grid.Column="7" IsChecked="{Binding Borders}" ToolTip.Tip="Tile borders" />
+                      <CheckBox Grid.Column="8" IsChecked="{Binding Numbers}" ToolTip.Tip="Tile numbers" />
+                      <CheckBox Grid.Column="9" IsChecked="{Binding ShowName}" ToolTip.Tip="The display name" />
+                      <CheckBox Grid.Column="10" IsChecked="{Binding Circle}" ToolTip.Tip="Centre circle" />
+                      <CheckBox Grid.Column="11" IsChecked="{Binding Diagonals}" ToolTip.Tip="Diagonals" />
+                      <!-- Each logo: its check box, then its size in % (decision M5b-6) -->
+                      <Grid Grid.Column="12" ColumnDefinitions="Auto,34,Auto">
+                        <CheckBox x:Name="CornerLogoBox" IsChecked="{Binding CornerLogoOn}" ToolTip.Tip="{Binding CornerLogoTip}" />
+                        <NumericUpDown x:Name="CornerScaleBox" Grid.Column="1" IsHitTestVisible="{Binding IsSelected}" Value="{Binding CornerScale}" Minimum="1" Maximum="1000"
+                                       Padding="2,0" HorizontalContentAlignment="Right" ToolTip.Tip="Corner logo size in % (100 = the image's own pixels)" />
+                        <TextBlock Grid.Column="2" Text="%" FontSize="11" VerticalAlignment="Center" Margin="1,0,0,0" />
+                      </Grid>
+                      <Grid Grid.Column="13" ColumnDefinitions="Auto,34,Auto">
+                        <CheckBox x:Name="CenterLogoBox" IsChecked="{Binding CenterLogoOn}" ToolTip.Tip="{Binding CenterLogoTip}" />
+                        <NumericUpDown x:Name="CenterScaleBox" Grid.Column="1" IsHitTestVisible="{Binding IsSelected}" Value="{Binding CenterScale}" Minimum="1" Maximum="1000"
+                                       Padding="2,0" HorizontalContentAlignment="Right" ToolTip.Tip="Centre logo size in % (100 = the image's own pixels)" />
+                        <TextBlock Grid.Column="2" Text="%" FontSize="11" VerticalAlignment="Center" Margin="1,0,0,0" />
+                      </Grid>
+                      <CheckBox Grid.Column="14" IsChecked="{Binding Info}" ToolTip.Tip="Data text, bottom-left" />
+                      <NumericUpDown IsHitTestVisible="{Binding IsSelected}" Grid.Column="15" Value="{Binding TileWidthMm}" FormatString="0.##" Maximum="10000" ToolTip.Tip="Tile width in mm (optional)" />
+                      <NumericUpDown IsHitTestVisible="{Binding IsSelected}" Grid.Column="16" Value="{Binding TileHeightMm}" FormatString="0.##" Maximum="10000" ToolTip.Tip="Tile height in mm (optional)" />
+                    </Grid>
+                  </DataTemplate>
+                </ListBox.ItemTemplate>
+              </ListBox>
+            </Grid>
+          </ScrollViewer>
+        </Border>
+
+        <!-- Save buttons -->
+        <StackPanel Grid.Row="2" Orientation="Horizontal" Spacing="6" Margin="0,6,0,0">
+          <Button x:Name="SaveDisplayButton" Content="Save Display As..." Command="{Binding SaveDisplayAsCommand}" ToolTip.Tip="The selected display as a PNG" />
+          <Button x:Name="SaveAllButton" Content="Save All Displays..." Command="{Binding SaveAllDisplaysCommand}" ToolTip.Tip="One PNG for each display, in a folder you choose" />
+          <Button x:Name="SaveCanvasButton" Content="Save Canvas As..." Command="{Binding SaveCanvasAsCommand}" ToolTip.Tip="Every display side by side, left to right in table order, in one PNG" />
+          <Button x:Name="ShowInFolderButton" Content="Show in folder" Command="{Binding ShowExportInFolderCommand}" IsVisible="{Binding HasLastExport}" />
+        </StackPanel>
+      </Grid>
+    </Grid>
+    </Panel>
+
+    <!-- Screen Builder (spec/56, decision M5c-1): the Display Builder look. Preview on top with the data and problems under it; field rows and save buttons below -->
+    <Panel IsVisible="{Binding IsScreen}">
+    <Grid x:Name="ScreenBuilderRoot" DataContext="{Binding Screen}" x:DataType="vm:ScreenBuilderViewModel"
+          RowDefinitions="Auto,*,Auto" Margin="16,10,16,10">
+      <DockPanel Margin="0,0,0,8">
+        <views:NoticeLine DockPanel.Dock="Right" x:Name="ScreenNoticeText" DataContext="{Binding Notice}" MaxWidth="560" VerticalAlignment="Center" />
+        <TextBlock x:Name="ToolTitleText" Classes="h1" Text="Screen Builder" VerticalAlignment="Center" />
+      </DockPanel>
+
+      <!-- Preview -->
+      <Grid Grid.Row="1" RowDefinitions="Auto,*,Auto,Auto" MinHeight="160">
+        <views:PixelmapStatusPanels />
+        <Border Grid.Row="1" Background="#101113" ClipToBounds="True">
+          <Panel>
+            <views:PatternCanvas x:Name="ScreenPreviewCanvas" Scene="{Binding Scene}" Zoom="{Binding Zoom}" />
+            <TextBlock x:Name="ScreenPreviewHintText" Text="Correct the values marked below to see the screen." IsVisible="{Binding ShowPreviewHint}"
+                       HorizontalAlignment="Center" VerticalAlignment="Center" Classes="muted" />
+            <StackPanel x:Name="ScreenSceneBusy" Orientation="Horizontal" Spacing="6" IsVisible="{Binding IsBuildingScene}" Margin="8" HorizontalAlignment="Left" VerticalAlignment="Top">
+              <ProgressBar IsIndeterminate="True" Width="40" Height="4" MinWidth="0" VerticalAlignment="Center" />
+              <TextBlock Text="Updating the screen..." FontSize="11" VerticalAlignment="Center" />
+            </StackPanel>
+          </Panel>
+        </Border>
+        <ScrollViewer Grid.Row="2" MaxHeight="56" VerticalScrollBarVisibility="Auto" IsVisible="{Binding Problems.Count}">
+          <ItemsControl x:Name="ScreenProblemsList" ItemsSource="{Binding Problems}" Margin="0,4,0,0">
+            <ItemsControl.ItemTemplate>
+              <DataTemplate x:DataType="vm:ProblemItem">
+                <TextBlock Text="{Binding Message}" FontSize="11" TextWrapping="Wrap" Classes="noticeText" Classes.error="{Binding IsError}" Classes.warning="{Binding !IsError}" />
+              </DataTemplate>
+            </ItemsControl.ItemTemplate>
+          </ItemsControl>
+        </ScrollViewer>
+        <TextBlock Grid.Row="3" x:Name="ScreenDataText" Text="{Binding DataText}" FontSize="11" Margin="0,4,0,0"
+                   ToolTip.Tip="Canvas - projectors across x down and their size - overlaps - pixels per metre (needs the screen width)" />
+      </Grid>
+
+      <!-- Fields and save buttons -->
+      <StackPanel Grid.Row="2" Spacing="4" Margin="0,8,0,0">
+        <DockPanel>
+          <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Spacing="4" VerticalAlignment="Top" Margin="0,2">
+            <Button x:Name="ScreenZoomFitButton" Content="Fit" Command="{Binding ZoomFitCommand}" ToolTip.Tip="Show the canvas whole. Wheel: zoom. Drag: move." />
+            <Button x:Name="ScreenZoomOneButton" Content="1:1" Command="{Binding ZoomOneToOneCommand}" ToolTip.Tip="One canvas pixel per screen pixel at 100% scaling" />
+            <TextBlock x:Name="ScreenZoomText" Text="{Binding #ScreenPreviewCanvas.ZoomText}" VerticalAlignment="Center" FontSize="11" MinWidth="40" TextAlignment="Right" />
+          </StackPanel>
+          <WrapPanel>
+            <StackPanel Orientation="Horizontal" Spacing="4" Margin="0,2">
+              <TextBlock Classes="fieldLabel" Text="Projector" />
+              <ComboBox x:Name="PresetBox" ItemsSource="{Binding Presets}" SelectedItem="{Binding SelectedPreset}" PlaceholderText="Custom" Width="140"
+                        ToolTip.Tip="Projector resolution: a preset, or type the size in the fields" />
+              <NumericUpDown x:Name="ProjectorWidthBox" Value="{Binding ProjectorWidth}" Minimum="16" Maximum="16384" Width="54" ToolTip.Tip="Projector native width in pixels" />
+              <TextBlock Classes="fieldLabel" Text="x" />
+              <NumericUpDown x:Name="ProjectorHeightBox" Value="{Binding ProjectorHeight}" Minimum="16" Maximum="16384" Width="54" ToolTip.Tip="Projector native height in pixels" />
+              <ComboBox x:Name="OrientationBox" ItemsSource="{x:Static vm:ScreenBuilderViewModel.OrientationChoices}" SelectedItem="{Binding OrientationChoice}" Width="96"
+                        ToolTip.Tip="Portrait: the projector is turned on its side, so its width and height swap" />
+              <Button x:Name="SavePresetButton" Content="Save preset" Command="{Binding SavePresetCommand}" ToolTip.Tip="Add this projector size to the list (kept in the settings)" />
+              <Button x:Name="RemovePresetButton" Content="Remove preset" Command="{Binding RemovePresetCommand}" ToolTip.Tip="Remove the selected saved preset from the list" />
+            </StackPanel>
+            <Border Classes="sep" />
+            <StackPanel Orientation="Horizontal" Spacing="4" Margin="0,2">
+              <TextBlock Classes="fieldLabel" Text="Array" />
+              <NumericUpDown x:Name="ColumnsBox" Value="{Binding Columns}" Minimum="1" Maximum="16" Width="34" ToolTip.Tip="Projectors across (1 to 16)" />
+              <TextBlock Classes="fieldLabel" Text="x" />
+              <NumericUpDown x:Name="RowsBox" Value="{Binding Rows}" Minimum="1" Maximum="16" Width="34" ToolTip.Tip="Projectors down (1 to 16)" />
+            </StackPanel>
+            <Border Classes="sep" />
+            <StackPanel Orientation="Horizontal" Spacing="4" Margin="0,2">
+              <ComboBox x:Name="ModeBox" ItemsSource="{x:Static vm:ScreenBuilderViewModel.ModeChoices}" SelectedItem="{Binding ModeChoice}" Width="150"
+                        ToolTip.Tip="From projectors: the canvas follows from the overlaps. Fit to target canvas: type the canvas you need, the overlaps are worked out (best fit)" />
+              <StackPanel Orientation="Horizontal" Spacing="4" IsVisible="{Binding IsFromProjectors}">
+                <TextBlock Classes="fieldLabel" Text="Overlap" Margin="4,0,0,0" />
+                <NumericUpDown x:Name="OverlapHBox" Value="{Binding OverlapH}" Increment="{Binding OverlapIncrement}" FormatString="0.###" Maximum="16384" Width="48"
+                               ToolTip.Tip="Overlap between projectors side by side (0 to half the image). 10% to 25% is usual: less shows seams, more loses brightness and resolution" />
+                <TextBlock Classes="fieldLabel" Text="x" />
+                <NumericUpDown x:Name="OverlapVBox" Value="{Binding OverlapV}" Increment="{Binding OverlapIncrement}" FormatString="0.###" Maximum="16384" Width="48"
+                               ToolTip.Tip="Overlap between projectors one above the other (0 to half the image)" />
+                <ComboBox x:Name="OverlapUnitBox" ItemsSource="{x:Static vm:ScreenBuilderViewModel.OverlapUnitChoices}" SelectedItem="{Binding OverlapUnitChoice}" Width="52"
+                          ToolTip.Tip="Overlaps in pixels or in % of the projector image" />
+              </StackPanel>
+              <StackPanel Orientation="Horizontal" Spacing="4" IsVisible="{Binding IsFit}">
+                <TextBlock Classes="fieldLabel" Text="Target" Margin="4,0,0,0" />
+                <NumericUpDown x:Name="TargetWidthBox" Value="{Binding TargetWidth}" Minimum="16" Maximum="16384" Width="54" ToolTip.Tip="The canvas width you need" />
+                <TextBlock Classes="fieldLabel" Text="x" />
+                <NumericUpDown x:Name="TargetHeightBox" Value="{Binding TargetHeight}" Minimum="16" Maximum="16384" Width="54" ToolTip.Tip="The canvas height you need" />
+              </StackPanel>
+              <TextBlock x:Name="OverlapText" Classes="fieldLabel" Text="{Binding OverlapText}" Margin="4,0,0,0" ToolTip.Tip="The overlaps used, in pixels and in % of the projector image" />
+              <TextBlock x:Name="CanvasText" Classes="fieldLabel" Text="{Binding CanvasText}" Margin="8,0,0,0" FontWeight="SemiBold"
+                         ToolTip.Tip="The canvas; in Fit to target, the pixels missing or in excess when no whole-pixel overlap gives the target exactly" />
+            </StackPanel>
+          </WrapPanel>
+        </DockPanel>
+        <WrapPanel>
+          <StackPanel Orientation="Horizontal" Spacing="4" Margin="0,2">
+            <TextBlock Classes="fieldLabel" Text="Name" />
+            <TextBox x:Name="ScreenNameBox" Classes="field" Text="{Binding ScreenName}" MaxLength="100" PlaceholderText="Screen" Width="120" ToolTip.Tip="Shown large on the canvas and used in the file names" />
+            <TextBlock Classes="fieldLabel" Text="Screen" Margin="6,0,0,0" />
+            <NumericUpDown x:Name="ScreenWidthBox" Value="{Binding ScreenWidthM}" FormatString="0.###" Maximum="100000" Width="48" ToolTip.Tip="Physical screen width in metres (optional): pixels per metre" />
+            <TextBlock Classes="fieldLabel" Text="m" />
+          </StackPanel>
+          <Border Classes="sep" />
+          <StackPanel Orientation="Horizontal" Spacing="4" Margin="0,2">
+            <ComboBox x:Name="ScreenBackgroundBox" ItemsSource="{x:Static vm:ScreenBuilderViewModel.BackgroundChoices}" SelectedItem="{Binding BackgroundChoice}" Width="150"
+                      ToolTip.Tip="Zones: one projector grey, two blue (blend band), four red (bands crossing). Projector colours: each projector in its colour, mixed in the overlaps" />
+            <Button x:Name="ScreenSolidColorButton" Classes="swatch" Command="{Binding PickSolidColorCommand}" IsVisible="{Binding UsesSolid}" ToolTip.Tip="Background colour. Click to change it.">
+              <Border Width="26" Height="18" Background="{Binding SolidBrush}" />
+            </Button>
+            <TextBlock Classes="fieldLabel" Text="Cell" Margin="4,0,0,0" />
+            <NumericUpDown x:Name="CellSizeBox" Value="{Binding CellSize}" Minimum="8" Maximum="16384" Width="44" IsEnabled="{Binding UsesCells}"
+                           ToolTip.Tip="Grid cell in pixels, from the top-left: the grid lines and the colour, rainbow, checker, RGB and CMY backgrounds" />
+            <TextBlock Classes="fieldLabel" Text="px" />
+          </StackPanel>
+          <Border Classes="sep" />
+          <StackPanel Orientation="Horizontal" Spacing="8" Margin="0,2">
+            <CheckBox x:Name="IdsBox" IsChecked="{Binding ShowIds}" Content="IDs" Padding="4,0,0,0" ToolTip.Tip="P1, P2 ... in each projector's own part, outside the overlaps" />
+            <CheckBox x:Name="OutlinesBox" IsChecked="{Binding ShowOutlines}" Content="Outlines" Padding="4,0,0,0" ToolTip.Tip="Each projector image outlined in its colour" />
+            <CheckBox x:Name="CentreLinesBox" IsChecked="{Binding ShowCentreLines}" Content="Centre lines" Padding="4,0,0,0" ToolTip.Tip="Yellow line in the middle of each blend band" />
+            <CheckBox x:Name="CrossesBox" IsChecked="{Binding ShowCrosses}" Content="Crosses" Padding="4,0,0,0" ToolTip.Tip="White alignment crosses in the overlaps" />
+            <CheckBox x:Name="GridBox" IsChecked="{Binding ShowGrid}" Content="Grid" Padding="4,0,0,0" ToolTip.Tip="White grid lines every cell" />
+            <CheckBox x:Name="CirclesBox" IsChecked="{Binding ShowCircles}" Content="Circles" Padding="4,0,0,0" ToolTip.Tip="A circle on the canvas and one in each projector image" />
+            <CheckBox x:Name="DiagonalsBox" IsChecked="{Binding ShowDiagonals}" Content="Cross" Padding="4,0,0,0" ToolTip.Tip="The canvas diagonals" />
+            <CheckBox x:Name="ScreenShowNameBox" IsChecked="{Binding ShowName}" Content="Name" Padding="4,0,0,0" ToolTip.Tip="The name, large, on top of everything" />
+            <CheckBox x:Name="StatsBox" IsChecked="{Binding ShowStats}" Content="Stats" Padding="4,0,0,0" ToolTip.Tip="The data text, bottom-left" />
+          </StackPanel>
+          <Border Classes="sep" />
+          <StackPanel Orientation="Horizontal" Spacing="6" Margin="0,2">
+            <Button x:Name="ScreenTextColorButton" Classes="swatch" Command="{Binding PickTextColorCommand}" ToolTip.Tip="Text colour: the name and the data text. Click to change it.">
+              <Border Width="26" Height="18" Background="{Binding TextBrush}" />
+            </Button>
+            <TextBlock Classes="fieldLabel" Text="Text colour" />
+            <CheckBox x:Name="ScreenShadowBox" IsChecked="{Binding Shadow}" Content="Drop shadow" Padding="5,0,0,0" Margin="6,0,0,0" ToolTip.Tip="A dark shadow under every text" />
+          </StackPanel>
+          <Border Classes="sep" />
+          <StackPanel Orientation="Horizontal" Spacing="4" Margin="0,2">
+            <TextBlock Classes="fieldLabel" Text="Blend masks" />
+            <ComboBox x:Name="CurveBox" ItemsSource="{x:Static vm:ScreenBuilderViewModel.CurveChoices}" SelectedItem="{Binding CurveChoice}" Width="80"
+                      ToolTip.Tip="Gamma: the ramp is corrected so the light of two projectors adds up evenly. Linear: a straight ramp, for players that correct it themselves" />
+            <!-- The room of the gamma box is kept with Linear too, so the list and the row never move (R10-2) -->
+            <Panel Width="40">
+              <NumericUpDown x:Name="GammaBox" Value="{Binding Gamma}" Minimum="1" Maximum="3" Increment="0.1" FormatString="0.0#" Width="40" IsVisible="{Binding UsesGamma}"
+                             ToolTip.Tip="Gamma of the masks, 1.0 to 3.0 (2.2 for most projectors)" />
+            </Panel>
+          </StackPanel>
+        </WrapPanel>
+
+        <!-- Save buttons -->
+        <StackPanel Orientation="Horizontal" Spacing="6" Margin="0,4,0,0">
+          <Button x:Name="SaveScreenCanvasButton" Content="Save Canvas As..." Command="{Binding SaveCanvasAsCommand}" ToolTip.Tip="The whole canvas as one PNG" />
+          <Button x:Name="SaveProjectorsButton" Content="Save Projectors..." Command="{Binding SaveProjectorsCommand}"
+                  ToolTip.Tip="One PNG per projector, in a folder you choose: what that projector shows, at its own resolution, overlaps included (name_P01.png ...)" />
+          <Button x:Name="SaveMasksButton" Content="Save Masks..." Command="{Binding SaveMasksCommand}"
+                  ToolTip.Tip="One greyscale blend mask per projector, in a folder you choose (name_P01_mask.png ...): white = full light, a ramp in the overlaps" />
+          <Button x:Name="ScreenShowInFolderButton" Content="Show in folder" Command="{Binding ShowExportInFolderCommand}" IsVisible="{Binding HasLastExport}" />
+        </StackPanel>
+      </StackPanel>
+    </Grid>
+    </Panel>
+  </Panel>
+</UserControl>

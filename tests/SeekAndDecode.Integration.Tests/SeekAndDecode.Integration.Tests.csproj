@@ -1,0 +1,16 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Real ffmpeg/ffprobe on generated assets. verify.ps1 sets SAD_FFMPEG_DIR and SAD_ASSETS_DIR. -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <IsPackable>false</IsPackable>
+    <IsTestProject>true</IsTestProject>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="xunit.v3" />
+    <PackageReference Include="xunit.runner.visualstudio" />
+    <PackageReference Include="Microsoft.NET.Test.Sdk" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\SeekAndDecode.Infrastructure\SeekAndDecode.Infrastructure.csproj" />
+  </ItemGroup>
+</Project>
